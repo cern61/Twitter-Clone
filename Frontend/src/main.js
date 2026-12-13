@@ -1,12 +1,15 @@
-
 import './style.css';
-
 import { renderProfilePage } from './pages/ProfilePage.js';
 import { renderHomePage } from './pages/HomePage.js';
 import { renderLoginPage } from './pages/LoginPage.js';
 import { renderRegisterPage } from './pages/RegisterPage.js';
 import { renderTweetCard } from './components/TweetCard.js';
 import { getHomeFeed } from './services/feedService.js';
+import {
+  renderMessagesPage,
+  loadConversations,
+  bindNewConversationForm
+} from './pages/MessagesPage.js';
 import {
   getUserProfile,
   getUserTweets,
@@ -796,6 +799,13 @@ async function loadProfile(username) {
         }
       }
     });
+    // Mesaj yaz butonu
+    const messageButton = app.querySelector('#message-user-button');
+
+    messageButton?.addEventListener('click', () => {
+      sessionStorage.setItem('openConversationUsername', username);
+      window.location.hash = '#messages';
+    });
     // Takipçi ve takip edilen listeleri
     const relationsContainer = app.querySelector('#profile-relations');
     const relationButtons = app.querySelectorAll('[data-profile-list]');
@@ -1162,6 +1172,8 @@ async function loadProfile(username) {
   }
 }
 
+
+
 function renderApp() {
   if (!app) return;
 
@@ -1200,6 +1212,16 @@ function renderApp() {
       bindRegisterForm();
       break;
 
+    case '#messages':
+      if (!sessionStorage.getItem('authToken')) {
+        window.location.hash = '#login';
+        return;
+      }
+
+      app.innerHTML = renderMessagesPage();
+      loadConversations();
+      bindNewConversationForm();
+      break;
 
     case '#home': {
       if (!sessionStorage.getItem('authToken')) {

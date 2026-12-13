@@ -1184,3 +1184,601 @@ button {
   opacity: 0.6;
   cursor: wait;
 }
+
+/* =========================================
+   10. MESAJLAR SAYFASI
+========================================= */
+
+/* Ana sayfa yerleşimini mesajlar için genişlet */
+.app-layout:has(.messages-page) {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+}
+
+.app-layout:has(.messages-page) > .messages-page {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 100vh;
+  background: #000;
+}
+
+/* Sayfa başlığı */
+.messages-page .feed-header {
+  height: 65px;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.messages-page .feed-header h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+/* Ana mesaj alanı: sohbet listesi + açık sohbet */
+.messages-page .messages-layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  width: 100%;
+  height: calc(100vh - 65px);
+  min-height: 520px;
+  overflow: hidden;
+  border-left: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+}
+
+/* =========================================
+   11. SOHBET LİSTESİ
+========================================= */
+
+.messages-list-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--border-color);
+}
+
+.messages-list-header {
+  flex-shrink: 0;
+  padding: 20px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.messages-list-header h2 {
+  margin: 0 0 14px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+/* Arama kutusu */
+.conversation-search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.search-icon {
+  position: absolute;
+  left: 13px;
+  color: var(--muted-color);
+  font-size: 18px;
+  pointer-events: none;
+}
+
+#conversation-search {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px 0 38px;
+  border: 1px solid #333639;
+  border-radius: 24px;
+  outline: none;
+  background: #16181c;
+  color: #e7e9ea;
+  font-size: 13px;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+#conversation-search::placeholder {
+  color: #71767b;
+}
+
+#conversation-search:focus {
+  border-color: var(--accent-color);
+  background: #000;
+}
+
+/* Sohbet listesi */
+.conversations-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #333639 transparent;
+}
+
+.conversation-list-empty {
+  padding: 20px 14px;
+  color: var(--muted-color);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Sohbet kartı */
+.conversation-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 15px 14px;
+  border: 0;
+  border-bottom: 1px solid #24272a;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.conversation-item:hover,
+.conversation-item.active {
+  background: #16181c;
+}
+
+.conversation-item.active {
+  border-left: 3px solid var(--accent-color);
+}
+
+.conversation-item:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
+}
+
+/* Sohbet avatarı */
+.conversation-avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #273340;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.conversation-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Kullanıcı bilgileri */
+.conversation-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.conversation-info strong {
+  overflow: hidden;
+  color: #e7e9ea;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-info span {
+  color: #71767b;
+  font-size: 12px;
+}
+
+.conversation-info p {
+  overflow: hidden;
+  margin: 2px 0 0;
+  color: #8b98a5;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Okunmamış mesaj sayısı */
+.conversation-unread {
+  align-self: flex-start;
+  padding: 3px 7px;
+  border-radius: 12px;
+  background: var(--accent-color);
+  color: #fff !important;
+  font-size: 11px !important;
+  font-weight: 700;
+}
+
+/* =========================================
+   12. MESAJLAŞMA PANELİ
+========================================= */
+
+.conversation-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: #000;
+}
+
+/* Açık sohbet başlığı */
+.conversation-panel > h2,
+.conversation-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 65px;
+  margin: 0;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border-color);
+  color: #e7e9ea;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+/* Boş sohbet ekranı */
+.conversation-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  padding: 24px;
+  text-align: center;
+}
+
+.messages-empty-logo {
+  color: #e7e9ea;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 76px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.conversation-empty p {
+  color: #71767b;
+  font-size: 15px;
+}
+
+/* =========================================
+   13. MESAJ GEÇMİŞİ
+========================================= */
+
+.conversation-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 24px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #333639 transparent;
+}
+
+/* Mesaj balonları */
+.message-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: fit-content;
+  max-width: 70%;
+  padding: 11px 15px;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+
+.message-bubble p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.message-bubble time {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+/* Gönderilen mesaj */
+.message-bubble.sent {
+  align-self: flex-end;
+  border-bottom-right-radius: 5px;
+  background: #1d9bf0;
+  color: #fff;
+}
+
+/* Alınan mesaj */
+.message-bubble.received {
+  align-self: flex-start;
+  border-bottom-left-radius: 5px;
+  background: #202327;
+  color: #e7e9ea;
+}
+
+/* =========================================
+   14. MESAJ YAZMA ALANI
+========================================= */
+
+.message-composer {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 16px 22px;
+  border-top: 1px solid var(--border-color);
+}
+
+.message-composer textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  max-height: 130px;
+  padding: 12px 16px;
+  resize: vertical;
+  border: 1px solid #333639;
+  border-radius: 18px;
+  outline: none;
+  background: #16181c;
+  color: #e7e9ea;
+  font: inherit;
+  font-size: 14px;
+}
+
+.message-composer textarea:focus {
+  border-color: var(--accent-color);
+}
+
+.message-composer textarea::placeholder {
+  color: #71767b;
+}
+
+.message-composer button {
+  flex-shrink: 0;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--accent-color);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background 0.2s;
+}
+
+.message-composer button:hover {
+  background: #1684d4;
+}
+
+.message-composer button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.message-status {
+  position: absolute;
+  top: -22px;
+  left: 24px;
+  color: var(--accent-color);
+  font-size: 12px;
+}
+
+/* =========================================
+   15. RESPONSIVE MESAJLAR
+========================================= */
+
+@media (max-width: 760px) {
+  .app-layout:has(.messages-page) {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    gap: 0;
+  }
+
+  .app-layout:has(.messages-page) > .sidebar {
+    position: relative;
+    width: 100%;
+    min-height: auto;
+  }
+
+  .messages-page {
+    width: 100%;
+  }
+
+  .messages-page .messages-layout {
+    grid-template-columns: minmax(170px, 35%) minmax(0, 1fr);
+    height: calc(100vh - 140px);
+  }
+
+  .messages-list-header {
+    padding: 14px 10px;
+  }
+
+  .conversation-item {
+    gap: 7px;
+    padding: 12px 8px;
+  }
+
+  .conversation-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+  }
+
+  .conversation-messages {
+    padding: 14px;
+  }
+
+  .message-composer {
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .message-composer button {
+    padding: 10px 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .messages-page .messages-layout {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: calc(100vh - 140px);
+    overflow: visible;
+  }
+
+  .messages-list-panel {
+    max-height: 260px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .conversation-panel {
+    min-height: 400px;
+  }
+
+  .message-bubble {
+    max-width: 85%;
+  }
+}
+
+
+/* =====================================
+   USER SEARCH RESULTS
+===================================== */
+
+.user-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
+.user-search-results:empty {
+  display: none;
+}
+
+/* Search result card */
+
+.user-search-result {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 11px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: #16181c;
+  color: #e7e9ea;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.user-search-result:hover {
+  background: #202327;
+  border-color: #333639;
+}
+
+/* Avatar */
+
+.user-search-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #273340;
+  color: white;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* User information */
+
+.user-search-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+
+.user-search-info strong {
+  color: #e7e9ea;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-search-info small {
+  color: #71767b;
+  font-size: 12px;
+}
+
+/* Profil aksiyon butonları */
+.profile-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Mesaj Yaz butonu solda */
+#message-user-button {
+  order: 1;
+  padding: 12px 22px;
+  border: 1px solid #1d9bf0;
+  border-radius: 9999px;
+  background: transparent;
+  color: #1d9bf0;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+#message-user-button:hover {
+  background: rgba(29, 155, 240, 0.12);
+}
+
+#message-user-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Takip Et butonu sağda */
+#follow-user-button {
+  order: 2;
+}

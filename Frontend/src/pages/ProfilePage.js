@@ -1,4 +1,3 @@
-
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => {
     const entities = {
@@ -72,23 +71,32 @@ export function renderProfilePage(profile = {}) {
         </div>
 
         <div class="profile-actions">
-  ${profile.isOwnProfile
-      ? `
-      <button type="button" id="edit-profile-button">
-        Profili Düzenle
-      </button>
-    `
-      : `
-      <button
-        type="button"
-        id="follow-user-button"
-        data-following="${Boolean(profile.isFollowing)}"
-      >
-        ${profile.isFollowing ? 'Takibi Bırak' : 'Takip Et'}
-      </button>
-    `
-    }
-</div>
+          ${
+            profile.isOwnProfile
+              ? `
+                <button type="button" id="edit-profile-button">
+                  Profili Düzenle
+                </button>
+              `
+              : `
+                <button
+                  type="button"
+                  id="follow-user-button"
+                  data-following="${Boolean(profile.isFollowing)}"
+                >
+                  ${profile.isFollowing ? 'Takibi Bırak' : 'Takip Et'}
+                </button>
+
+                <button
+                  type="button"
+                  id="message-user-button"
+                  data-username="${escapeHTML(username)}"
+                >
+                  Mesaj Yaz
+                </button>
+              `
+          }
+        </div>
 
         <h2>${escapeHTML(displayName)}</h2>
 
@@ -100,56 +108,58 @@ export function renderProfilePage(profile = {}) {
           ${escapeHTML(profile.bio || 'Henüz biyografi eklenmemiş.')}
         </p>
 
-        ${profile.location ? `
-          <p class="profile-location">
-            ${escapeHTML(profile.location)}
-          </p>
-        ` : ''}
+        ${
+          profile.location
+            ? `
+              <p class="profile-location">
+                ${escapeHTML(profile.location)}
+              </p>
+            `
+            : ''
+        }
 
         ${websiteHTML}
 
-        
-<div class="profile-stats">
-  <span>
-    <strong>${tweetCount}</strong> Gönderi
-  </span>
+        <div class="profile-stats">
+          <span>
+            <strong>${tweetCount}</strong> Gönderi
+          </span>
 
-  <button
-    type="button"
-    class="profile-stat-button"
-    data-profile-list="following"
-  >
-    <strong>${followingCount}</strong> Takip edilen
-  </button>
+          <button
+            type="button"
+            class="profile-stat-button"
+            data-profile-list="following"
+          >
+            <strong>${followingCount}</strong> Takip edilen
+          </button>
 
-  <button
-    type="button"
-    class="profile-stat-button"
-    data-profile-list="followers"
-  >
-    <strong>${followerCount}</strong> Takipçi
-  </button>
-</div>
+          <button
+            type="button"
+            class="profile-stat-button"
+            data-profile-list="followers"
+          >
+            <strong>${followerCount}</strong> Takipçi
+          </button>
+        </div>
 
-<section
-  id="profile-relations"
-  class="profile-relations"
-  hidden
-  aria-live="polite"
-></section>
-
+        <section
+          id="profile-relations"
+          class="profile-relations"
+          hidden
+          aria-live="polite"
+        ></section>
 
       </section>
 
       <form id="profile-edit-form" class="profile-edit-form" hidden>
 
         <h2>Profili Düzenle</h2>
+
         <input
-  type="hidden"
-  name="avatarUrl"
-  value="${escapeHTML(profile.avatarUrl || '')}"
->
-        
+          type="hidden"
+          name="avatarUrl"
+          value="${escapeHTML(profile.avatarUrl || '')}"
+        >
 
         <div class="form-group">
           <label for="edit-display-name">Görünen Ad</label>
@@ -196,19 +206,19 @@ export function renderProfilePage(profile = {}) {
           >
         </div>
 
-                <div class="form-group">
-  <label for="edit-avatar-file">Profil Fotoğrafı</label>
+        <div class="form-group">
+          <label for="edit-avatar-file">Profil Fotoğrafı</label>
 
-  <input
-    type="file"
-    id="edit-avatar-file"
-    accept="image/jpeg,image/png,image/webp"
-  >
+          <input
+            type="file"
+            id="edit-avatar-file"
+            accept="image/jpeg,image/png,image/webp"
+          >
 
-  <small>
-    JPEG, PNG veya WebP. Maksimum 4 MB.
-  </small>
-</div>
+          <small>
+            JPEG, PNG veya WebP. Maksimum 4 MB.
+          </small>
+        </div>
 
         <div class="profile-edit-actions">
           <button type="submit" id="save-profile-button">
@@ -242,10 +252,6 @@ export function renderProfilePage(profile = {}) {
       >
         Daha Fazla Gönderi Yükle
       </button>
-
-    </section>
-      
-      
 
     </section>
   `;
