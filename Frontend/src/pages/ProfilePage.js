@@ -1,3 +1,18 @@
+import { renderSidebar } from '../components/Sidebar.js';
+import { icon } from '../components/icons.js';
+
+// Profil içeriğini sol menülü ortak yerleşime yerleştirir.
+export function renderProfileShell(content, activePage = '') {
+  return `
+    <div class="app-layout">
+      ${renderSidebar(activePage)}
+      <main class="feed">
+        ${content}
+      </main>
+    </div>
+  `;
+}
+
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => {
     const entities = {
@@ -44,22 +59,34 @@ export function renderProfilePage(profile = {}) {
 
   const websiteHTML = websiteURL
     ? `
-      <p class="profile-website">
+      <span class="profile-meta-item profile-website">
+        ${icon('link')}
         <a href="${escapeHTML(websiteURL)}"
            target="_blank"
-           rel="noopener noreferrer">
-          ${escapeHTML(profile.website)}
-        </a>
-      </p>
+           rel="noopener noreferrer">${escapeHTML(websiteURL.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a>
+      </span>
     `
     : '';
 
-  return `
+  const joinedDate = new Date(profile.createdAt);
+  const joinedHTML = Number.isNaN(joinedDate.getTime())
+    ? ''
+    : `
+      <span class="profile-meta-item">
+        ${icon('calendar')}
+        ${escapeHTML(joinedDate.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }))} tarihinde katıldı
+      </span>
+    `;
+
+  return renderProfileShell(`
     <section class="profile-page">
 
       <header class="profile-header">
-        <a href="#home" class="profile-back">←</a>
-        <h1>Profil</h1>
+        <a href="#home" class="icon-button profile-back" aria-label="Ana sayfaya dön">${icon('arrowLeft')}</a>
+        <div>
+          <h1>${escapeHTML(displayName)}</h1>
+          <p>${tweetCount} gönderi</p>
+        </div>
       </header>
 
       <div class="profile-cover"></div>
@@ -74,7 +101,7 @@ export function renderProfilePage(profile = {}) {
           ${
             profile.isOwnProfile
               ? `
-                <button type="button" id="edit-profile-button">
+                <button type="button" id="edit-profile-button" class="btn btn-outline">
                   Profili Düzenle
                 </button>
               `
@@ -82,6 +109,7 @@ export function renderProfilePage(profile = {}) {
                 <button
                   type="button"
                   id="follow-user-button"
+                  class="btn ${profile.isFollowing ? 'btn-outline' : 'btn-light'}"
                   data-following="${Boolean(profile.isFollowing)}"
                 >
                   ${profile.isFollowing ? 'Takibi Bırak' : 'Takip Et'}
@@ -90,9 +118,12 @@ export function renderProfilePage(profile = {}) {
                 <button
                   type="button"
                   id="message-user-button"
+                  class="icon-button icon-button-outline"
+                  aria-label="Mesaj yaz"
+                  title="Mesaj yaz"
                   data-username="${escapeHTML(username)}"
                 >
-                  Mesaj Yaz
+                  ${icon('mail')}
                 </button>
               `
           }
@@ -104,25 +135,26 @@ export function renderProfilePage(profile = {}) {
           @${escapeHTML(username)}
         </p>
 
-        <p class="profile-bio">
-          ${escapeHTML(profile.bio || 'Henüz biyografi eklenmemiş.')}
-        </p>
+        <p class="profile-bio${profile.bio ? '' : ' is-empty'}">${escapeHTML(profile.bio || 'Henüz biyografi eklenmemiş.')}</p>
 
-        ${
-          profile.location
-            ? `
-              <p class="profile-location">
-                ${escapeHTML(profile.location)}
-              </p>
-            `
-            : ''
-        }
-
-        ${websiteHTML}
+        <div class="profile-meta">
+          ${
+            profile.location
+              ? `
+                <span class="profile-meta-item profile-location">
+                  ${icon('pin')}
+                  ${escapeHTML(profile.location)}
+                </span>
+              `
+              : ''
+          }
+          ${websiteHTML}
+          ${joinedHTML}
+        </div>
 
         <div class="profile-stats">
-          <span>
-            <strong>${tweetCount}</strong> Gönderi
+          <span class="profile-stat">
+            <strong id="profile-tweet-count">${tweetCount}</strong> Gönderi
           </span>
 
           <button
@@ -138,7 +170,7 @@ export function renderProfilePage(profile = {}) {
             class="profile-stat-button"
             data-profile-list="followers"
           >
-            <strong>${followerCount}</strong> Takipçi
+            <strong id="profile-follower-count">${followerCount}</strong> Takipçi
           </button>
         </div>
 
@@ -218,14 +250,15 @@ export function renderProfilePage(profile = {}) {
           <small>
             JPEG, PNG veya WebP. Maksimum 4 MB.
           </small>
+          <p id="avatar-upload-message" aria-live="polite"></p>
         </div>
 
         <div class="profile-edit-actions">
-          <button type="submit" id="save-profile-button">
+          <button type="submit" id="save-profile-button" class="btn btn-primary">
             Kaydet
           </button>
 
-          <button type="button" id="cancel-profile-edit">
+          <button type="button" id="cancel-profile-edit" class="btn btn-outline">
             İptal
           </button>
         </div>
@@ -235,7 +268,7 @@ export function renderProfilePage(profile = {}) {
       </form>
 
       <nav class="profile-tabs">
-        <span class="active">Gönderiler</span>
+        <span class="profile-tab active">Gönderiler</span>
       </nav>
 
       <section class="profile-posts">
@@ -254,5 +287,5 @@ export function renderProfilePage(profile = {}) {
       </button>
 
     </section>
-  `;
+  `, profile.isOwnProfile ? 'profile' : '');
 }

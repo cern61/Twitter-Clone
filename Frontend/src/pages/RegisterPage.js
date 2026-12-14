@@ -1,3 +1,4 @@
+import { brandMark } from '../components/icons.js';
 
 export function renderRegisterPage() {
   return `
@@ -5,7 +6,7 @@ export function renderRegisterPage() {
 
       <div class="auth-card">
 
-        <div class="auth-logo">X</div>
+        <div class="auth-logo">${brandMark()}</div>
 
         <h1>Hesap Oluştur</h1>
         <p>Aramıza katıl ve paylaşmaya başla.</p>

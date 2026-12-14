@@ -1,3 +1,4 @@
+import { handleUnauthorized } from './session.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -39,6 +40,8 @@ async function sendMessageRequest(url, options = {}) {
     } catch {
         throw new Error("Mesaj sunucusuna bağlanılamadı.");
     }
+
+    handleUnauthorized(response);
 
     const data = await response.json().catch(() => null);
 

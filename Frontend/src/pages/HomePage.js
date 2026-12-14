@@ -1,69 +1,74 @@
 import { renderSidebar } from '../components/Sidebar.js';
 import { renderTweetComposer } from '../components/TweetComposer.js';
+import { icon } from '../components/icons.js';
 
 export function renderHomePage() {
   return `
     <div class="app-layout">
 
       <!-- SOL MENÜ -->
-      ${renderSidebar()}
+      ${renderSidebar('home')}
 
       <!-- ORTA ALAN -->
       <main class="feed">
 
         <header class="feed-header">
           <h1>Ana Sayfa</h1>
+          <p class="feed-subtitle">Takip ettiklerin ve senin gönderilerin</p>
         </header>
 
         <!-- GÖNDERİ OLUŞTURMA -->
         ${renderTweetComposer()}
 
         <!-- GÖNDERİ AKIŞI -->
-        <section class="tweet-feed">
-
-            <p class="feed-status">
-              Gönderiler yükleniyor...
-            </p>
-          
-
+        <section class="tweet-feed" aria-live="polite">
+          <p class="feed-status">Gönderiler yükleniyor...</p>
         </section>
 
-      <button
-  type="button"
-  id="load-more-tweets"
-  class="load-more-button"
-  hidden
->
-  Daha Fazla Gönderi Yükle
-</button>  
+        <button
+          type="button"
+          id="load-more-tweets"
+          class="load-more-button"
+          hidden
+        >
+          Daha Fazla Gönderi Yükle
+        </button>
       </main>
 
       <!-- SAĞ PANEL -->
       <aside class="right-panel">
 
-        <input
-          type="search"
-          placeholder="Ara"
-          aria-label="Ara"
-        />
+        <label class="search-box">
+          ${icon('search')}
+          <input
+            type="search"
+            placeholder="Ara"
+            aria-label="Ara"
+          />
+        </label>
 
-        <section class="trends">
+        <section class="panel-card trends">
           <h2>Gündem</h2>
 
           <div class="trend-item">
-            <span>Teknoloji</span>
+            <span>Teknoloji · Gündemde</span>
             <strong>Yapay Zeka</strong>
           </div>
 
           <div class="trend-item">
-            <span>Yazılım</span>
+            <span>Yazılım · Gündemde</span>
             <strong>JavaScript</strong>
           </div>
         </section>
 
-        <section class="suggestions">
+        <section class="panel-card suggestions">
           <h2>Önerilen Kullanıcılar</h2>
         </section>
+
+        <footer class="panel-footer">
+          <span>© ${new Date().getFullYear()} Mavi</span>
+          <span>Yapay Zeka Destekli Yazılım Geliştirme</span>
+        </footer>
 
       </aside>
 

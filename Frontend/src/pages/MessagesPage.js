@@ -1,5 +1,7 @@
 
 import { renderSidebar } from '../components/Sidebar.js';
+import { icon } from '../components/icons.js';
+import { refreshNavBadges } from '../components/NavBadges.js';
 import { getUserProfile } from '../services/profileService.js';
 import {
   getConversations,
@@ -10,15 +12,23 @@ import {
 let conversationsCache = [];
 let activeUsername = null;
 let userSearchTimeout = null;
+let conversationsLoaded = false;
+
+// Kullanıcı adları backend'de harfe duyarsızdır (citext).
+const isSameUsername = (a, b) =>
+  String(a || '').toLowerCase() === String(b || '').toLowerCase();
 // =====================================
 // MESAJLAR SAYFASI
 // =====================================
 
 export function renderMessagesPage() {
-  return `
-    <div class="app-layout">
+  activeUsername = null;
+  conversationsLoaded = false;
 
-      ${renderSidebar()}
+  return `
+    <div class="app-layout app-layout--wide">
+
+      ${renderSidebar('messages')}
 
       <main class="feed messages-page">
 
@@ -36,7 +46,7 @@ export function renderMessagesPage() {
               <h2>Sohbetler</h2>
 
               <div class="conversation-search-wrapper">
-                <span class="search-icon">⌕</span>
+                <span class="search-icon">${icon('search')}</span>
 
                 <input
                   type="search"
@@ -75,10 +85,11 @@ export function renderMessagesPage() {
               class="conversation-empty"
             >
               <div class="messages-empty-logo">
-                X
+                ${icon('mail')}
               </div>
 
-              <p>Mesajlaşmak için bir sohbet seç.</p>
+              <h2>Mesajlarını seç</h2>
+              <p>Mevcut bir sohbeti seç ya da arama kutusundan bir kullanıcı bulup yeni bir sohbet başlat.</p>
             </div>
 
           </section>
@@ -161,7 +172,7 @@ function renderConversationList() {
     item.setAttribute('role', 'button');
     item.setAttribute('tabindex', '0');
 
-    if (username === activeUsername) {
+    if (isSameUsername(username, activeUsername)) {
       item.classList.add('active');
     }
 
@@ -254,6 +265,13 @@ function renderConversationList() {
 }
 
 
+// Arama kutusundaki değer hâlâ bu sorgu mu?
+function isCurrentSearch(query) {
+  const input = document.querySelector('#conversation-search');
+
+  return (input?.value || '').trim().replace(/^@/, '') === query;
+}
+
 async function searchUserInDatabase(username) {
   const results = document.querySelector('#user-search-results');
 
@@ -277,12 +295,22 @@ async function searchUserInDatabase(username) {
   try {
     const user = await getUserProfile(query);
 
-    if (!results.isConnected) return;
+    if (!results.isConnected || !isCurrentSearch(query)) return;
 
     results.replaceChildren();
 
     const cleanUsername = String(user.username || query)
       .replace(/^@/, '');
+
+    const currentUser = JSON.parse(
+      sessionStorage.getItem('authUser') || 'null'
+    );
+
+    if (cleanUsername.toLowerCase() ===
+      String(currentUser?.username || '').toLowerCase()) {
+      results.textContent = 'Kendinize mesaj gönderemezsiniz.';
+      return;
+    }
 
     const result = document.createElement('button');
     result.type = 'button';
@@ -315,8 +343,8 @@ async function searchUserInDatabase(username) {
 
     results.appendChild(result);
 
-  } catch (error) {
-    if (!results.isConnected) return;
+  } catch {
+    if (!results.isConnected || !isCurrentSearch(query)) return;
 
     results.textContent = 'Kullanıcı bulunamadı.';
   }
@@ -338,7 +366,37 @@ export async function loadConversations() {
 
   if (!container) return;
 
+  // Profilden gelen sohbet isteğini hemen al; hata olsa da geride kalmasın.
+  const usernameToOpen = sessionStorage.getItem('openConversationUsername');
+  sessionStorage.removeItem('openConversationUsername');
+
+  if (usernameToOpen) activeUsername = usernameToOpen;
+
   container.textContent = 'Sohbetler yükleniyor...';
+
+  // Arama kutusu, sohbet listesi yüklenmeden (veya yüklenemese de) çalışsın.
+  if (searchInput && searchInput.dataset.bound !== 'true') {
+    searchInput.dataset.bound = 'true';
+
+    searchInput.addEventListener('input', () => {
+      if (conversationsLoaded) renderConversationList();
+
+      const results = document.querySelector(
+        '#user-search-results'
+      );
+
+      clearTimeout(userSearchTimeout);
+
+      if (!searchInput.value.trim()) {
+        results?.replaceChildren();
+        return;
+      }
+
+      userSearchTimeout = setTimeout(() => {
+        searchUserInDatabase(searchInput.value);
+      }, 400);
+    });
+  }
 
   try {
     const conversations = await getConversations();
@@ -346,40 +404,11 @@ export async function loadConversations() {
     if (!container.isConnected) return;
 
     conversationsCache = conversations;
-
-    // Arama kutusuna yazıldıkça listeyi filtrele.
-
-    if (searchInput && searchInput.dataset.bound !== 'true') {
-      searchInput.dataset.bound = 'true';
-
-      searchInput.addEventListener('input', () => {
-        renderConversationList();
-
-        const results = document.querySelector(
-          '#user-search-results'
-        );
-
-        clearTimeout(userSearchTimeout);
-
-        if (!searchInput.value.trim()) {
-          results?.replaceChildren();
-          return;
-        }
-
-        userSearchTimeout = setTimeout(() => {
-          searchUserInDatabase(searchInput.value);
-        }, 400);
-      });
-    }
+    conversationsLoaded = true;
 
     renderConversationList();
     // Profil sayfasından gelen sohbeti otomatik aç
-    const usernameToOpen = sessionStorage.getItem(
-      'openConversationUsername'
-    );
-
     if (usernameToOpen) {
-      sessionStorage.removeItem('openConversationUsername');
       await openConversation(usernameToOpen);
     }
 
@@ -429,12 +458,13 @@ export async function openConversation(username) {
   const textarea = document.createElement('textarea');
 
   textarea.placeholder = 'Mesajını yaz...';
-  textarea.maxLength = 1000;
+  textarea.maxLength = 2000; // UTF-16 birimi; asıl 1000 sınırı sunucuda
   textarea.required = true;
 
   const submitButton = document.createElement('button');
 
   submitButton.type = 'submit';
+  submitButton.className = 'btn btn-primary';
   submitButton.textContent = 'Gönder';
 
   const status = document.createElement('p');
@@ -463,6 +493,12 @@ export async function openConversation(username) {
         !panel.isConnected ||
         panel.dataset.username !== username
       ) return;
+
+      conversationsCache
+        .filter(item => isSameUsername(item.user?.username, username))
+        .forEach(item => { item.unreadCount = 0; });
+      renderConversationList();
+      refreshNavBadges();
 
       messagesContainer.replaceChildren();
 
@@ -568,20 +604,4 @@ export async function openConversation(username) {
   });
 
   await loadMessages();
-}
-
-
-// =====================================
-// ESKİ FORM BAĞLANTISI - GEÇİCİ
-// =====================================
-
-// Eski main.js çağrısıyla uyumluluk için.
-// Yeni sohbet başlatma işlemini profil butonuna taşıyacağız.
-
-export function bindNewConversationForm() {
-  const form = document.querySelector(
-    '#new-conversation-form'
-  );
-
-  if (!form) return;
 }

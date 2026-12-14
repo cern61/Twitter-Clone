@@ -1,313 +1,997 @@
+/* =========================================================
+   MAVİ — ARAYÜZ STİLLERİ
 
-/* =================================
-   1. GENEL AYARLAR
-================================= */
+   İçindekiler
+   1.  Tasarım değişkenleri (koyu / açık tema)
+   2.  Temel ayarlar
+   3.  Butonlar ve ortak parçalar
+   4.  Sayfa yerleşimi
+   5.  Sol menü
+   6.  Orta alan ve başlık
+   7.  Gönderi oluşturma
+   8.  Gönderi kartları ve yanıtlar
+   9.  Sağ panel
+   10. Giriş / kayıt sayfaları
+   11. Profil sayfası
+   12. Profil düzenleme formu
+   13. Takipçi / takip edilen listesi
+   14. Mesajlar
+   15. Bildirimler
+   16. Duyarlı tasarım (tablet / mobil)
+========================================================= */
+
+
+/* =========================================================
+   1. TASARIM DEĞİŞKENLERİ
+========================================================= */
 
 :root {
-  font-family: Arial, Helvetica, sans-serif;
-  color: #e7e9ea;
-  background: #000000;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  color-scheme: dark;
 
-  --bg-color: #000000;
-  --card-color: #16181c;
-  --border-color: #2f3336;
-  --text-color: #e7e9ea;
-  --muted-color: #71767b;
-  --accent-color: #1d9bf0;
+  /* Zemin ve yüzeyler */
+  --bg: #0b0d12;
+  --surface: #12151c;
+  --surface-2: #181c25;
+  --surface-3: #212633;
+  --surface-hover: rgba(255, 255, 255, 0.035);
+  --overlay: rgba(11, 13, 18, 0.78);
+
+  /* Çizgiler */
+  --border: #232836;
+  --border-strong: #323949;
+
+  /* Metin */
+  --text: #eef1f6;
+  --text-2: #a9b1c1;
+  --text-3: #6f788a;
+
+  /* Vurgu renkleri */
+  --accent: #4c8dff;
+  --accent-hover: #3a7bf0;
+  --accent-soft: rgba(76, 141, 255, 0.12);
+  --accent-softer: rgba(76, 141, 255, 0.07);
+  --accent-contrast: #ffffff;
+  --like: #f43f73;
+  --like-soft: rgba(244, 63, 115, 0.12);
+  --success: #22c55e;
+  --danger: #f05252;
+  --danger-soft: rgba(240, 82, 82, 0.12);
+
+  /* Avatar zemini */
+  --avatar-bg: linear-gradient(135deg, #2b3a55, #1f2a3e);
+  --avatar-text: #dbe6ff;
+
+  /* Ölçüler */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.45);
+  --focus-ring: 0 0 0 3px rgba(76, 141, 255, 0.45);
+
+  --sidebar-width: 264px;
+  --main-width: 620px;
+  --aside-width: 340px;
+  --header-height: 64px;
+  --bottom-bar-height: 0px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 140ms;
+
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto,
+    "Helvetica Neue", Arial, sans-serif;
 }
 
-* {
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #f3f5f9;
+    --surface-3: #e8ebf2;
+    --surface-hover: rgba(15, 23, 42, 0.03);
+    --overlay: rgba(246, 247, 251, 0.82);
+
+    --border: #e3e7ef;
+    --border-strong: #cfd5e1;
+
+    --text: #0f172a;
+    --text-2: #475569;
+    --text-3: #8591a5;
+
+    --accent: #2f6fed;
+    --accent-hover: #255ed1;
+    --accent-soft: rgba(47, 111, 237, 0.1);
+    --accent-softer: rgba(47, 111, 237, 0.06);
+
+    --avatar-bg: linear-gradient(135deg, #dbe6ff, #c7d6f7);
+    --avatar-text: #1e3a7a;
+
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 18px 48px rgba(15, 23, 42, 0.12);
+  }
+}
+
+
+/* =========================================================
+   2. TEMEL AYARLAR
+========================================================= */
+
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-height) + 12px);
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;
-  background: var(--bg-color);
-  color: var(--text-color);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  padding-bottom: var(--bottom-bar-height);
 }
 
 button,
 input,
-textarea {
+textarea,
+select {
   font: inherit;
+  color: inherit;
 }
 
 button {
   cursor: pointer;
 }
 
-/* =================================
-   2. ANA SAYFA YERLEŞİMİ
-================================= */
+a {
+  color: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+/* İnce kaydırma çubukları */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+
+/* =========================================================
+   3. BUTONLAR VE ORTAK PARÇALAR
+========================================================= */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    transform var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-sm {
+  min-height: 34px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 4px 14px rgba(76, 141, 255, 0.25);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn-light {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.btn-light:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.btn-outline {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--text-3);
+}
+
+/* Takip edilen biri için: üzerine gelince "bırak" rengi */
+#follow-user-button.btn-outline:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  text-decoration: none;
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.icon-button:hover {
+  background: var(--surface-hover);
+}
+
+.icon-button-outline {
+  border-color: var(--border-strong);
+}
+
+.icon-button-outline:hover {
+  border-color: var(--text-3);
+}
+
+.icon-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Avatar (harf ya da fotoğraf) */
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--avatar-bg);
+  color: var(--avatar-text);
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  user-select: none;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-sm {
+  width: 38px;
+  height: 38px;
+  font-size: 15px;
+}
+
+/* Durum / bilgi metni */
+.feed-status {
+  padding: 28px 20px;
+  color: var(--text-3);
+  font-size: 15px;
+  text-align: center;
+}
+
+/* Daha fazla yükle */
+.load-more-button {
+  display: block;
+  width: 100%;
+  padding: 18px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+  transition: background var(--fast) var(--ease);
+}
+
+.load-more-button:hover:not(:disabled) {
+  background: var(--accent-softer);
+}
+
+.load-more-button:disabled {
+  color: var(--text-3);
+  cursor: wait;
+}
+
+
+/* =========================================================
+   4. SAYFA YERLEŞİMİ
+========================================================= */
 
 .app-layout {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, var(--main-width)) var(--aside-width);
+  gap: 28px;
+  justify-content: center;
+  align-items: start;
   width: 100%;
-  max-width: 1240px;
+  max-width: 1320px;
   min-height: 100vh;
   margin: 0 auto;
   padding: 0 20px;
-
-  display: grid;
-  grid-template-columns: 220px minmax(0, 600px) 300px;
-  gap: 24px;
-  align-items: start;
 }
 
-/* =================================
-   3. SOL MENÜ
-================================= */
+/* Mesajlar: orta alan sağ paneli de kaplar */
+.app-layout--wide > main {
+  grid-column: 2 / -1;
+}
+
+
+/* =========================================================
+   5. SOL MENÜ
+========================================================= */
 
 .sidebar {
   position: sticky;
   top: 0;
-  min-height: 100vh;
-  padding: 20px 12px;
-  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100vh;
+  padding: 18px 12px 20px;
+  overflow-y: auto;
 }
 
-.logo {
-  width: 48px;
-  height: 48px;
-  display: flex;
+.brand {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  font-size: 32px;
-  font-weight: bold;
-  margin-bottom: 24px;
+  gap: 12px;
+  width: fit-content;
+  margin: 0 0 18px;
+  padding: 8px 12px 8px 8px;
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  text-decoration: none;
+  transition: background var(--fast) var(--ease);
+}
+
+.brand:hover {
+  background: var(--surface-hover);
+}
+
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .navigation {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 .nav-item {
-  color: var(--text-color);
-  text-decoration: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: fit-content;
+  min-height: 50px;
+  padding: 0 22px 0 14px;
+  border-radius: var(--radius-pill);
+  color: var(--text-2);
   font-size: 18px;
-  padding: 13px 14px;
-  border-radius: 28px;
-  transition: background 0.2s;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 
 .nav-item:hover {
-  background: #181818;
+  background: var(--surface-hover);
+  color: var(--text);
 }
 
 .nav-item.active {
-  font-weight: bold;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.nav-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.nav-icon .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.nav-item.active .nav-icon .icon {
+  stroke-width: 2.4;
+  color: var(--accent);
+}
+
+/* Okunmamış sayısı rozeti */
+.nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--bg);
 }
 
 .post-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   width: 100%;
-  margin-top: 24px;
-  padding: 14px;
-  border: none;
-  border-radius: 28px;
-  background: var(--accent-color);
-  color: white;
-  font-weight: bold;
+  min-height: 52px;
+  margin-top: 18px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(76, 141, 255, 0.28);
+  transition: background var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 
-.post-button:hover,
-.share-button:hover {
-  background: #1684d4;
+.post-button:hover {
+  background: var(--accent-hover);
 }
 
-/* =================================
-   4. ORTA ALAN
-================================= */
+.post-button:active {
+  transform: scale(0.98);
+}
+
+.post-button-icon {
+  display: none;
+}
+
+/* Alttaki kullanıcı kartı */
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 10px 12px;
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  text-decoration: none;
+  transition: background var(--fast) var(--ease);
+}
+
+.sidebar-user:hover {
+  background: var(--surface-hover);
+}
+
+.sidebar-user-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.sidebar-user-info strong,
+.sidebar-user-info span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-user-info strong {
+  font-size: 14px;
+}
+
+.sidebar-user-info span {
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+
+/* =========================================================
+   6. ORTA ALAN VE BAŞLIK
+========================================================= */
 
 .feed {
   min-width: 0;
   min-height: 100vh;
-  border-left: 1px solid var(--border-color);
-  border-right: 1px solid var(--border-color);
+  border-right: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .feed-header {
   position: sticky;
   top: 0;
-  z-index: 5;
-  padding: 18px;
-  background: rgba(0, 0, 0, 0.92);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border-color);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--header-height);
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--overlay);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
 }
 
 .feed-header h1 {
   font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-/* =================================
-   5. GÖNDERİ OLUŞTURMA
-================================= */
+.feed-subtitle {
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+
+/* =========================================================
+   7. GÖNDERİ OLUŞTURMA
+========================================================= */
 
 .tweet-composer {
-  padding: 18px;
-  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  gap: 14px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.composer-main {
+  flex: 1;
+  min-width: 0;
 }
 
 .tweet-composer textarea {
+  display: block;
   width: 100%;
-  min-height: 90px;
-  resize: vertical;
-  border: none;
+  min-height: 56px;
+  max-height: 320px;
+  padding: 10px 0;
+  resize: none;
+  field-sizing: content;
+  border: 0;
   outline: none;
   background: transparent;
-  color: var(--text-color);
-  font-size: 18px;
+  color: var(--text);
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.tweet-composer textarea:focus {
+  box-shadow: none;
 }
 
 .tweet-composer textarea::placeholder {
-  color: var(--muted-color);
+  color: var(--text-3);
 }
 
 .composer-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 12px;
+  justify-content: flex-end;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 
-.composer-actions button {
-  padding: 8px 14px;
-  border: 1px solid var(--border-color);
-  border-radius: 20px;
-  background: transparent;
-  color: var(--accent-color);
+.tweet-counter {
+  color: var(--text-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
-.composer-actions .share-button {
-  margin-left: auto;
-  border: none;
-  background: var(--accent-color);
-  color: white;
-  font-weight: bold;
-}
 
-/* =================================
-   6. TWEET KARTLARI
-================================= */
+/* =========================================================
+   8. GÖNDERİ KARTLARI VE YANITLAR
+========================================================= */
 
 .tweet-card {
-  padding: 18px;
-  border-bottom: 1px solid var(--border-color);
-  transition: background 0.2s;
+  display: flex;
+  gap: 14px;
+  padding: 16px 20px 10px;
+  border-bottom: 1px solid var(--border);
+  transition: background var(--fast) var(--ease);
+  animation: fade-in 220ms var(--ease);
 }
 
 .tweet-card:hover {
-  background: #080808;
+  background: var(--surface-hover);
+}
+
+.tweet-avatar {
+  transition: opacity var(--fast) var(--ease);
+}
+
+.tweet-avatar:hover {
+  opacity: 0.85;
+}
+
+.tweet-main {
+  flex: 1;
+  min-width: 0;
 }
 
 .tweet-user {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
 }
 
-.avatar {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #273340;
-  color: white;
-  font-size: 18px;
-  font-weight: bold;
+.tweet-author {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  text-decoration: none;
 }
 
-.tweet-user strong {
-  font-size: 15px;
+.tweet-author:hover {
+  text-decoration: underline;
 }
 
-.tweet-user span {
-  margin-left: 6px;
-  color: var(--muted-color);
+.tweet-profile-link {
+  overflow: hidden;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  text-decoration: none;
 }
 
-.tweet-card > p {
-  margin: 14px 0;
-  line-height: 1.6;
+.tweet-profile-link:hover {
+  color: var(--text-2);
+}
+
+.tweet-dot,
+.tweet-time {
+  color: var(--text-3);
+  font-size: 14px;
+}
+
+.tweet-content {
+  margin: 4px 0 8px;
+  color: var(--text);
+  font-size: 15.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
+/* Eylem butonları */
 .tweet-actions {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 16px;
+  max-width: 440px;
+  margin-left: -10px;
 }
 
-.tweet-actions button {
-  border: none;
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px 0 0;
+  border: 0;
+  border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--muted-color);
-  padding: 8px;
+  color: var(--text-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--fast) var(--ease);
 }
 
-.tweet-actions button:hover {
-  color: var(--accent-color);
+.action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  transition: background var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 
-/* =================================
-   7. SAĞ PANEL
-================================= */
+.action .icon {
+  width: 19px;
+  height: 19px;
+}
+
+.action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.action-reply:hover,
+.action-share:hover {
+  color: var(--accent);
+}
+
+.action-reply:hover .action-icon,
+.action-share:hover .action-icon {
+  background: var(--accent-soft);
+}
+
+.action-like:hover {
+  color: var(--like);
+}
+
+.action-like:hover .action-icon {
+  background: var(--like-soft);
+}
+
+.action-like.is-liked {
+  color: var(--like);
+}
+
+.action-like.is-liked .icon {
+  fill: currentColor;
+}
+
+.action-like.is-liked .action-icon {
+  animation: like-pop 320ms var(--ease);
+}
+
+.action-delete:hover {
+  color: var(--danger);
+}
+
+.action-delete:hover .action-icon {
+  background: var(--danger-soft);
+}
+
+/* Yanıt yazma alanı */
+.reply-composer {
+  margin: 8px 0 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  animation: fade-in 180ms var(--ease);
+}
+
+.reply-composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  max-height: 240px;
+  padding: 4px 2px;
+  resize: none;
+  field-sizing: content;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.reply-composer textarea:focus {
+  box-shadow: none;
+}
+
+.reply-composer textarea::placeholder {
+  color: var(--text-3);
+}
+
+.reply-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.reply-counter {
+  color: var(--text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Yanıt listesi */
+.tweet-replies:not(:empty) {
+  margin: 4px 0 8px;
+  color: var(--text-3);
+  font-size: 14px;
+}
+
+.tweet-reply {
+  position: relative;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-left: 2px solid var(--border-strong);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface-2);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.tweet-reply-header {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 2px;
+  font-size: 14px;
+}
+
+.tweet-reply-header span {
+  color: var(--text-3);
+}
+
+.tweet-reply p {
+  font-size: 14.5px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+
+/* =========================================================
+   9. SAĞ PANEL
+========================================================= */
 
 .right-panel {
   position: sticky;
   top: 0;
-  padding: 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 100vh;
+  padding: 12px 0 24px;
+  overflow-y: auto;
 }
 
-.right-panel input {
-  width: 100%;
-  padding: 14px 18px;
-  border: 1px solid transparent;
-  border-radius: 24px;
+.search-box {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-3);
+  transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+
+.search-box:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
   outline: none;
-  background: var(--card-color);
-  color: white;
+  background: transparent;
+  color: var(--text);
 }
 
-.right-panel input:focus {
-  border-color: var(--accent-color);
+.search-box input:focus {
+  box-shadow: none;
 }
 
-.trends,
-.suggestions {
-  margin-top: 20px;
-  padding: 18px;
-  border-radius: 16px;
-  background: var(--card-color);
+.search-box input::placeholder {
+  color: var(--text-3);
 }
 
-.trends h2,
-.suggestions h2 {
-  margin-bottom: 18px;
-  font-size: 20px;
+.panel-card {
+  padding: 16px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.panel-card h2 {
+  margin: 0 18px 8px;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .trend-item {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border-color);
+  gap: 2px;
+  padding: 12px 18px;
+  transition: background var(--fast) var(--ease);
+}
+
+.trend-item:hover {
+  background: var(--surface-hover);
 }
 
 .trend-item span {
-  color: var(--muted-color);
+  color: var(--text-3);
   font-size: 13px;
 }
 
@@ -315,821 +999,55 @@ button {
   font-size: 15px;
 }
 
-/* =================================
-   8. RESPONSIVE TASARIM
-================================= */
-
-@media (max-width: 1100px) {
-  .app-layout {
-    grid-template-columns: 190px minmax(0, 600px);
-    justify-content: center;
-  }
-
-  .right-panel {
-    display: none;
-  }
-}
-
-@media (max-width: 760px) {
-  .app-layout {
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-    gap: 0;
-  }
-
-  .sidebar {
-    position: relative;
-    width: 100%;
-    min-height: auto;
-    padding: 10px;
-    border-right: none;
-    border-bottom: 1px solid var(--border-color);
-  }
-
-  .logo {
-    width: 100%;
-    height: 36px;
-    margin-bottom: 8px;
-  }
-
-  .navigation {
-    flex-direction: row;
-    overflow-x: auto;
-    gap: 4px;
-  }
-
-  .nav-item {
-    white-space: nowrap;
-    font-size: 14px;
-    padding: 10px;
-  }
-
-  .post-button {
-    margin-top: 10px;
-  }
-
-  .feed {
-    width: 100%;
-    min-height: auto;
-    border: none;
-  }
-
-  .tweet-composer,
-  .tweet-card {
-    padding: 14px;
-  }
-
-  .right-panel {
-    display: none;
-  }
-}
-
-
-/* =================================
-   AUTHENTICATION PAGES
-================================= */
-
-.auth-page {
-  min-height: 100vh;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 24px;
-  background: #000000;
-}
-
-.auth-card {
-  width: 100%;
-  max-width: 420px;
-  padding: 36px;
-  background: #16181c;
-  border: 1px solid #2f3336;
-  border-radius: 18px;
-}
-
-.auth-logo {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin: 0 auto 24px;
-  font-size: 36px;
-  font-weight: bold;
-}
-
-.auth-card h1 {
-  margin-bottom: 10px;
-  text-align: center;
-  font-size: 27px;
-  color: #e7e9ea;
-}
-
-.auth-card > p {
-  margin-bottom: 28px;
-  text-align: center;
-  color: #71767b;
-  font-size: 14px;
-}
-
-#login-form,
-#register-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.form-group label {
-  font-size: 14px;
-  color: #e7e9ea;
-  font-weight: 600;
-}
-
-.form-group input {
-  width: 100%;
-  padding: 14px;
-  border: 1px solid #2f3336;
-  border-radius: 9px;
-  outline: none;
-  background: #000000;
-  color: #e7e9ea;
-  font-size: 14px;
-}
-
-.form-group input:focus {
-  border-color: #1d9bf0;
-}
-
-.form-group input::placeholder {
-  color: #71767b;
-}
-
-.auth-submit {
-  width: 100%;
-  padding: 14px;
-  border: none;
-  border-radius: 24px;
-  background: #1d9bf0;
-  color: white;
-  font-weight: bold;
-  font-size: 15px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.auth-submit:hover {
-  background: #1684d4;
-}
-
-.auth-switch {
-  margin-top: 24px;
-  text-align: center;
-  color: #71767b;
-  font-size: 14px;
-}
-
-.auth-switch a {
-  color: #1d9bf0;
-  text-decoration: none;
-}
-
-.auth-switch a:hover {
-  text-decoration: underline;
-}
-
-/* MOBİL UYUMLULUK */
-
-@media (max-width: 480px) {
-  .auth-page {
-    padding: 16px;
-  }
-
-  .auth-card {
-    padding: 24px 20px;
-  }
-}
-
-
-/* PROFILE PAGE */
-
-.profile-page {
-  width: 100%;
-  min-height: 100vh;
-  color: #e7e9ea;
-}
-
-.profile-header {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 18px;
-  border-bottom: 1px solid #2f3336;
-}
-
-.profile-header h1 {
-  font-size: 20px;
-}
-
-.profile-back {
-  color: #e7e9ea;
-  text-decoration: none;
-  font-size: 25px;
-}
-
-.profile-cover {
-  height: 180px;
-  background: #273340;
-}
-
-.profile-details {
-  position: relative;
-  padding: 65px 20px 20px;
-  border-bottom: 1px solid #2f3336;
-}
-
-.profile-avatar {
-  position: absolute;
-  top: -55px;
-  left: 20px;
-  width: 110px;
-  height: 110px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 5px solid #000;
-  border-radius: 50%;
-  background: #273340;
-  font-size: 35px;
-  font-weight: bold;
-}
-
-.profile-details h2 {
-  font-size: 21px;
-}
-
-.profile-username {
-  margin-top: 5px;
-  color: #71767b;
-}
-
-.profile-bio {
-  margin-top: 15px;
-  line-height: 1.5;
-}
-
-.profile-stats {
-  display: flex;
-  gap: 24px;
-  margin-top: 18px;
-  color: #71767b;
-  font-size: 14px;
-}
-
-.profile-stats strong {
-  color: #e7e9ea;
-}
-
-.profile-tabs {
-  display: flex;
-  justify-content: center;
-  padding: 18px;
-  border-bottom: 1px solid #2f3336;
-}
-
-.profile-tabs span {
-  color: #1d9bf0;
-  font-weight: bold;
-}
-
-.tweet-counter {
-  margin-right: auto;
-  font-size: 13px;
-  color: var(--muted-color);
-}
-
-.share-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-
-/* TWEET INTERACTIONS */
-
-.tweet-actions button.is-liked {
-  color: #f91880;
-  font-weight: bold;
-}
-
-.tweet-actions button:hover {
-  color: var(--accent-color);
-}
-
-.reply-composer {
-  margin-top: 15px;
-  padding: 12px;
-  border-top: 1px solid var(--border-color);
-}
-
-.reply-composer[hidden] {
-  display: none;
-}
-
-.reply-composer textarea {
-  width: 100%;
-  min-height: 65px;
-  padding: 10px;
-  resize: vertical;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  outline: none;
-  background: #000;
-  color: var(--text-color);
-}
-
-.reply-composer textarea:focus {
-  border-color: var(--accent-color);
-}
-
-.reply-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 10px;
-}
-
-.reply-counter {
-  font-size: 12px;
-  color: var(--muted-color);
-}
-
-.reply-controls button {
-  padding: 8px 16px;
-  border: none;
-  border-radius: 20px;
-  background: var(--accent-color);
-  color: white;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.reply-controls button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.tweet-reply {
-  margin: 12px 0 0 55px;
-  padding: 10px;
-  border-left: 2px solid var(--accent-color);
-  color: var(--text-color);
-  overflow-wrap: anywhere;
-}
-
-
-/* ==============================
-   PROFILE EDIT FORM
-================================ */
-
-.profile-page [hidden] {
-    display: none !important;
-}
-
-.profile-actions {
-    display: flex;
-    justify-content: flex-end;
-    margin: 12px 0 20px;
-}
-
-.profile-actions button,
-#save-profile-button,
-#cancel-profile-edit {
-    min-height: 40px;
-    padding: 9px 20px;
-    border-radius: 999px;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
-}
-
-/* Profili düzenle */
-#edit-profile-button,
-#save-profile-button {
-    background: #1d9bf0;
-    color: #ffffff;
-    border: 1px solid #1d9bf0;
-}
-
-#edit-profile-button:hover,
-#save-profile-button:hover {
-    background: #1a8cd8;
-}
-
-/* Düzenleme formu */
-.profile-edit-form {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    margin: 20px 0;
-    padding: 22px;
-    background: #16181c;
-    border: 1px solid #2f3336;
-    border-radius: 16px;
-    box-sizing: border-box;
-}
-
-.profile-edit-form h2 {
-    margin: 0 0 5px;
-    font-size: 22px;
-    color: #e7e9ea;
-}
-
-/* Form alanları */
-.profile-edit-form .form-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 100%;
-}
-
-.profile-edit-form label {
-    color: #e7e9ea;
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.profile-edit-form input,
-.profile-edit-form textarea {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 12px 14px;
-    color: #e7e9ea;
-    background: #000000;
-    border: 1px solid #2f3336;
-    border-radius: 10px;
-    font-family: inherit;
-    font-size: 15px;
-    outline: none;
-}
-
-.profile-edit-form input {
-    min-height: 46px;
-}
-
-.profile-edit-form textarea {
-    min-height: 110px;
-    resize: vertical;
-    line-height: 1.5;
-}
-
-.profile-edit-form input:focus,
-.profile-edit-form textarea:focus {
-    border-color: #1d9bf0;
-    box-shadow: 0 0 0 1px #1d9bf0;
-}
-
-.profile-edit-form input::placeholder {
-    color: #71767b;
-}
-
-/* Form butonları */
-.profile-edit-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 5px;
-}
-
-#cancel-profile-edit {
-    color: #e7e9ea;
-    background: transparent;
-    border: 1px solid #536471;
-}
-
-#cancel-profile-edit:hover {
-    background: #262a2e;
-}
-
-#save-profile-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* İşlem mesajı */
-#profile-edit-message {
-    margin: 0;
-    font-size: 14px;
-    color: #1d9bf0;
-}
-
-/* Profil fotoğrafı */
-.profile-avatar img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 50%;
-}
-
-/* Mobil uyumluluk */
-@media (max-width: 600px) {
-    .profile-edit-form {
-        padding: 15px;
-    }
-
-    .profile-edit-actions {
-        flex-wrap: wrap;
-    }
-}
-
-
-/* PROFIL FOTOĞRAFI YÜKLEME */
-
-.profile-edit-form input[type="file"] {
-    width: 100%;
-    min-height: auto;
-    padding: 12px;
-    background: #000;
-    color: #e7e9ea;
-    border: 1px solid #2f3336;
-    border-radius: 10px;
-    box-sizing: border-box;
-    cursor: pointer;
-}
-
-.profile-edit-form input[type="file"]::file-selector-button {
-    background: #1d9bf0;
-    color: white;
-    border: none;
-    padding: 10px 18px;
-    border-radius: 20px;
-    margin-right: 14px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.profile-edit-form input[type="file"]::file-selector-button:hover {
-    background: #1a8cd8;
-}
-
-.profile-edit-form small {
-    color: #71767b;
-    font-size: 13px;
-    margin-top: 4px;
-}
-
-#upload-avatar-button {
-    width: fit-content;
-    padding: 10px 20px;
-    background: #1d9bf0;
-    color: #fff;
-    border: none;
-    border-radius: 22px;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-
-#upload-avatar-button:hover {
-    background: #1a8cd8;
-}
-
-#upload-avatar-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-#avatar-upload-message {
-    color: #1d9bf0;
-    font-size: 13px;
-    margin: 0;
-}
-
-/* PROFIL FOTOĞRAFI ÖNİZLEME */
-
-.profile-avatar {
-    overflow: hidden;
-}
-
-.profile-avatar img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 50%;
-}
-
-/* Beğeni kalbi */
-.tweet-actions button[data-action="like"] {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.tweet-actions button[data-action="like"] .like-icon {
-    font-size: 30px;
-    line-height: 1;
-    color: #71767b;
-    transition: transform 0.2s, color 0.2s;
-}
-
-.tweet-actions button[data-action="like"].is-liked .like-icon {
-    color: #f91880;
-    transform: scale(1.15);
-}
-
-/* Takip Et / Takibi Bırak butonu */
-#follow-user-button {
-  padding: 9px 20px;
-  border: 1px solid #1d9bf0;
-  border-radius: 20px;
-  background-color: #1d9bf0;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-#follow-user-button:hover {
-  background-color: #1a8cd8;
-  border-color: #1a8cd8;
-}
-
-#follow-user-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-/* Takipçi ve takip edilen sayı butonları */
-.profile-stat-button {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: #71767b;
-  font: inherit;
-  cursor: pointer;
-}
-
-.profile-stat-button strong {
-  color: #e7e9ea;
-  font-weight: 700;
-}
-
-.profile-stat-button:hover {
-  color: #1d9bf0;
-}
-
-.profile-stat-button:hover strong {
-  color: #1d9bf0;
-}
-/* Takipçi / takip edilen listesi */
-.profile-relations {
-  padding: 16px 20px;
-  border-top: 1px solid #2f3336;
-  border-bottom: 1px solid #2f3336;
-}
-
-.profile-relations h3 {
-  margin: 0 0 12px;
-  font-size: 18px;
-  color: #e7e9ea;
-}
-
-.profile-relation-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.profile-relation-list li {
-  border-bottom: 1px solid #2f3336;
-}
-
-.profile-relation-list li:last-child {
-  border-bottom: none;
-}
-
-.profile-relation-list a {
-  display: block;
-  padding: 12px 8px;
-  color: #e7e9ea;
-  text-decoration: none;
-  font-weight: 600;
-  border-radius: 8px;
-  transition: background 0.2s;
-}
-
-.profile-relation-list a:hover {
-  background: #16181c;
-  color: #1d9bf0;
-}
-
-.profile-relations p {
-  color: #71767b;
-}
-/* Daha Fazla Gönderi Yükle */
-.load-more-button {
-  display: block;
-  width: 100%;
-  padding: 16px;
-  margin: 0;
-  border: none;
-  border-top: 1px solid #2f3336;
-  background: #000;
-  color: #1d9bf0;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.load-more-button:hover {
-  background: #16181c;
-}
-
-.load-more-button:disabled {
-  color: #71767b;
-  cursor: wait;
-  opacity: 0.7;
-}
-
-.load-more-button[hidden] {
-  display: none;
-}
-
-/* Önerilen Kullanıcılar */
+/* Önerilen kullanıcılar ("yükleniyor" metni de kart içinde dursun) */
 .suggestions {
-  background: #16181c;
-  border-radius: 18px;
-  padding: 20px;
-  margin-top: 20px;
+  color: var(--text-3);
+  font-size: 14px;
 }
 
-.suggestions h2 {
-  font-size: 20px;
-  font-weight: 700;
-  margin-bottom: 18px;
-  color: #e7e9ea;
+.suggestions:not(:has(h2)) {
+  padding: 18px;
 }
 
-/* Kullanıcı kartı */
 .suggested-user {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  padding: 12px 0;
-  border-bottom: 1px solid #2f3336;
+  padding: 10px 18px;
+  transition: background var(--fast) var(--ease);
 }
 
-.suggested-user:last-child {
-  border-bottom: none;
+.suggested-user:hover {
+  background: var(--surface-hover);
 }
 
-/* Profil bağlantısı */
+.suggestions > p {
+  padding: 4px 18px 12px;
+}
+
 .suggested-user-link {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
   flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: var(--text);
   text-decoration: none;
-  color: #e7e9ea;
-  border-radius: 8px;
-  padding: 4px;
-  transition: background 0.2s;
 }
 
-.suggested-user-link:hover {
-  background: #22252a;
-}
-
-/* Avatar */
 .suggested-user-avatar {
-  width: 42px;
-  height: 42px;
-  min-width: 42px;
-  border-radius: 50%;
-  background: #273340;
-  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
-  font-weight: 700;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
   overflow: hidden;
+  border-radius: 50%;
+  background: var(--avatar-bg);
+  color: var(--avatar-text);
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .suggested-user-avatar img {
@@ -1138,228 +1056,764 @@ button {
   object-fit: cover;
 }
 
-/* Kullanıcı bilgileri */
 .suggested-user-info {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: 4px;
+  line-height: 1.3;
+}
+
+.suggested-user-info strong,
+.suggested-user-info span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .suggested-user-info strong {
-  color: #e7e9ea;
-  font-size: 14px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 14.5px;
+}
+
+.suggested-user-link:hover strong {
+  text-decoration: underline;
 }
 
 .suggested-user-info span {
-  color: #71767b;
+  color: var(--text-3);
   font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-/* Takip Et butonu */
 .suggested-follow-button {
   flex-shrink: 0;
-  background: #1d9bf0;
-  color: #ffffff;
-  border: none;
-  border-radius: 999px;
-  padding: 9px 16px;
-  font-size: 13px;
+  min-height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--text);
+  color: var(--bg);
+  font-size: 13.5px;
   font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s ease;
+  transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 
-.suggested-follow-button:hover {
-  background: #1a8cd8;
+.suggested-follow-button:hover:not(:disabled) {
+  opacity: 0.86;
+}
+
+.suggested-follow-button:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .suggested-follow-button:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: wait;
 }
 
-/* =========================================
-   10. MESAJLAR SAYFASI
-========================================= */
-
-/* Ana sayfa yerleşimini mesajlar için genişlet */
-.app-layout:has(.messages-page) {
-  width: 100%;
-  max-width: none;
-  min-height: 100vh;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 0;
-  align-items: stretch;
+.panel-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 0 16px;
+  color: var(--text-3);
+  font-size: 12.5px;
 }
 
-.app-layout:has(.messages-page) > .messages-page {
-  width: 100%;
-  max-width: none;
-  min-width: 0;
-  min-height: 100vh;
-  background: #000;
-}
 
-/* Sayfa başlığı */
-.messages-page .feed-header {
-  height: 65px;
+/* =========================================================
+   10. GİRİŞ / KAYIT SAYFALARI
+========================================================= */
+
+.auth-page {
+  position: relative;
   display: flex;
   align-items: center;
-  padding: 0 24px;
-  border-bottom: 1px solid var(--border-color);
+  justify-content: center;
+  width: 100%;
+  min-height: 100vh;
+  padding: 32px 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(900px 520px at 12% -10%, rgba(76, 141, 255, 0.18), transparent 60%),
+    radial-gradient(700px 480px at 110% 110%, rgba(139, 92, 246, 0.14), transparent 60%),
+    var(--bg);
 }
 
-.messages-page .feed-header h1 {
-  margin: 0;
-  font-size: 21px;
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px 36px 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: rise-in 320ms var(--ease);
+}
+
+.auth-logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 22px;
+}
+
+.auth-logo .brand-mark {
+  width: 52px;
+  height: 52px;
+  filter: drop-shadow(0 8px 18px rgba(76, 141, 255, 0.35));
+}
+
+.auth-card h1 {
+  margin-bottom: 8px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.auth-card > p {
+  margin-bottom: 28px;
+  color: var(--text-2);
+  font-size: 15px;
+  text-align: center;
+}
+
+#login-form,
+#register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.form-group label {
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  outline: none;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 15px;
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), background var(--fast) var(--ease);
+}
+
+.form-group input:hover,
+.form-group textarea:hover {
+  border-color: var(--text-3);
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: var(--focus-ring);
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: var(--text-3);
+}
+
+.auth-submit {
+  min-height: 50px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(76, 141, 255, 0.3);
+  transition: background var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+.auth-submit:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.auth-submit:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.auth-submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.auth-message {
+  min-height: 20px;
+  margin-top: 14px;
+  color: var(--danger);
+  font-size: 14px;
+  text-align: center;
+}
+
+.auth-message:empty {
+  min-height: 0;
+  margin-top: 0;
+}
+
+.auth-switch {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 14.5px;
+  text-align: center;
+}
+
+.auth-switch a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+
+/* =========================================================
+   11. PROFİL SAYFASI
+========================================================= */
+
+.profile-page {
+  min-height: 100vh;
+}
+
+.profile-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: var(--header-height);
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--overlay);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+}
+
+.profile-header h1 {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.profile-header p {
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.profile-cover {
+  height: 200px;
+  background:
+    radial-gradient(600px 220px at 20% 0%, rgba(76, 141, 255, 0.55), transparent 70%),
+    radial-gradient(500px 240px at 90% 100%, rgba(139, 92, 246, 0.45), transparent 70%),
+    linear-gradient(135deg, #1b2a4a, #2a1f4a);
+}
+
+.profile-details {
+  position: relative;
+  padding: 12px 20px 0;
+}
+
+.profile-avatar {
+  position: absolute;
+  top: -68px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 136px;
+  height: 136px;
+  overflow: hidden;
+  border: 4px solid var(--surface);
+  border-radius: 50%;
+  background: var(--avatar-bg);
+  color: var(--avatar-text);
+  font-size: 48px;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 56px;
+  margin-bottom: 24px;
+}
+
+#follow-user-button {
+  min-width: 112px;
+}
+
+.profile-details h2 {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.profile-username {
+  color: var(--text-3);
+  font-size: 15px;
+}
+
+.profile-bio {
+  margin-top: 14px;
+  font-size: 15.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.profile-bio.is-empty {
+  color: var(--text-3);
+}
+
+.profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 12px;
+  color: var(--text-3);
+  font-size: 14.5px;
+}
+
+.profile-meta:empty {
+  display: none;
+}
+
+.profile-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.profile-meta-item .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.profile-website a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.profile-website a:hover {
+  text-decoration: underline;
+}
+
+.profile-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 14px;
+  padding-bottom: 16px;
+  color: var(--text-3);
+  font-size: 14.5px;
+}
+
+.profile-stats strong {
+  color: var(--text);
   font-weight: 700;
 }
 
-/* Ana mesaj alanı: sohbet listesi + açık sohbet */
-.messages-page .messages-layout {
-  display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  width: 100%;
-  height: calc(100vh - 65px);
-  min-height: 520px;
-  overflow: hidden;
-  border-left: 1px solid var(--border-color);
-  border-right: 1px solid var(--border-color);
+.profile-stat-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
 }
 
-/* =========================================
-   11. SOHBET LİSTESİ
-========================================= */
+.profile-stat-button:hover {
+  text-decoration: underline;
+}
 
+.profile-stat-button:disabled {
+  cursor: wait;
+}
+
+.profile-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+
+.profile-tab {
+  position: relative;
+  flex: 1;
+  padding: 16px;
+  color: var(--text-3);
+  font-weight: 600;
+  text-align: center;
+}
+
+.profile-tab.active {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.profile-tab.active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 64px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transform: translateX(-50%);
+}
+
+
+/* =========================================================
+   12. PROFİL DÜZENLEME FORMU
+========================================================= */
+
+.profile-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 8px 20px 20px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  animation: fade-in 200ms var(--ease);
+}
+
+.profile-edit-form h2 {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.profile-edit-form textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.profile-edit-form input[type="file"] {
+  min-height: auto;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.profile-edit-form input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.profile-edit-form small {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+#avatar-upload-message,
+#profile-edit-message {
+  color: var(--accent);
+  font-size: 13.5px;
+}
+
+#avatar-upload-message:empty,
+#profile-edit-message:empty {
+  display: none;
+}
+
+.profile-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+
+/* =========================================================
+   13. TAKİPÇİ / TAKİP EDİLEN LİSTESİ
+========================================================= */
+
+.profile-relations {
+  margin: 0 -20px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  animation: fade-in 180ms var(--ease);
+}
+
+.profile-relations h3 {
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.profile-relations p {
+  color: var(--text-3);
+  font-size: 14px;
+}
+
+.profile-relation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  list-style: none;
+}
+
+.profile-relation-list a {
+  display: block;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background var(--fast) var(--ease);
+}
+
+.profile-relation-list a:hover {
+  background: var(--surface-hover);
+  color: var(--accent);
+}
+
+
+/* =========================================================
+   14. MESAJLAR
+========================================================= */
+
+.messages-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 560px;
+}
+
+.messages-layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 340px minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* Sohbet listesi */
 .messages-list-panel {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border-right: 1px solid var(--border-color);
+  border-right: 1px solid var(--border);
 }
 
 .messages-list-header {
-  flex-shrink: 0;
-  padding: 20px 16px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
 }
 
 .messages-list-header h2 {
-  margin: 0 0 14px;
-  font-size: 19px;
+  margin-bottom: 12px;
+  font-size: 17px;
   font-weight: 700;
 }
 
-/* Arama kutusu */
 .conversation-search-wrapper {
   position: relative;
   display: flex;
   align-items: center;
-  width: 100%;
 }
 
 .search-icon {
   position: absolute;
-  left: 13px;
-  color: var(--muted-color);
-  font-size: 18px;
+  left: 14px;
+  display: inline-flex;
+  color: var(--text-3);
   pointer-events: none;
+}
+
+.search-icon .icon {
+  width: 18px;
+  height: 18px;
 }
 
 #conversation-search {
   width: 100%;
   height: 42px;
-  padding: 0 14px 0 38px;
-  border: 1px solid #333639;
-  border-radius: 24px;
+  padding: 0 14px 0 42px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
   outline: none;
-  background: #16181c;
-  color: #e7e9ea;
-  font-size: 13px;
-  transition: border-color 0.2s, background 0.2s;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 14px;
+  transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease);
 }
 
 #conversation-search::placeholder {
-  color: #71767b;
+  color: var(--text-3);
 }
 
 #conversation-search:focus {
-  border-color: var(--accent-color);
-  background: #000;
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: none;
 }
 
-/* Sohbet listesi */
-.conversations-list {
+/* Kullanıcı arama sonuçları */
+.user-search-results {
   display: flex;
-  flex: 1;
   flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  margin-top: 10px;
+  overflow-y: auto;
+  color: var(--text-3);
+  font-size: 13.5px;
+}
+
+.user-search-results:empty {
+  display: none;
+}
+
+.user-search-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.user-search-result:hover {
+  border-color: var(--accent);
+  background: var(--accent-softer);
+}
+
+.user-search-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--avatar-bg);
+  color: var(--avatar-text);
+  font-weight: 700;
+}
+
+.user-search-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.user-search-info strong {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-search-info small {
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.conversations-list {
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #333639 transparent;
+  color: var(--text-3);
+  font-size: 14px;
+}
+
+.conversations-list > .feed-status {
+  padding: 24px 16px;
 }
 
 .conversation-list-empty {
-  padding: 20px 14px;
-  color: var(--muted-color);
-  font-size: 13px;
+  padding: 24px 16px;
+  color: var(--text-3);
+  font-size: 14px;
   line-height: 1.5;
 }
 
-/* Sohbet kartı */
 .conversation-item {
+  position: relative;
   display: flex;
-  flex-direction: row;
   align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: 15px 14px;
-  border: 0;
-  border-bottom: 1px solid #24272a;
-  background: transparent;
-  text-align: left;
+  padding: 14px 16px;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: background var(--fast) var(--ease);
 }
 
-.conversation-item:hover,
-.conversation-item.active {
-  background: #16181c;
+.conversation-item:hover {
+  background: var(--surface-hover);
 }
 
 .conversation-item.active {
-  border-left: 3px solid var(--accent-color);
+  background: var(--accent-softer);
+}
+
+.conversation-item.active::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
 }
 
 .conversation-item:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: -2px;
+  box-shadow: inset var(--focus-ring);
 }
 
-/* Sohbet avatarı */
 .conversation-avatar {
   display: flex;
-  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
   overflow: hidden;
   border-radius: 50%;
-  background: #273340;
-  color: #fff;
-  font-size: 18px;
+  background: var(--avatar-bg);
+  color: var(--avatar-text);
+  font-size: 17px;
   font-weight: 700;
 }
 
@@ -1369,136 +1823,144 @@ button {
   object-fit: cover;
 }
 
-/* Kullanıcı bilgileri */
 .conversation-info {
-  display: flex;
+  display: grid;
   flex: 1;
-  flex-direction: column;
-  gap: 4px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 6px;
+  align-items: baseline;
   min-width: 0;
 }
 
 .conversation-info strong {
   overflow: hidden;
-  color: #e7e9ea;
-  font-size: 14px;
+  color: var(--text);
+  font-size: 14.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.conversation-info span {
-  color: #71767b;
-  font-size: 12px;
+.conversation-info > span:not(.conversation-unread) {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .conversation-info p {
+  grid-column: 1 / 3;
   overflow: hidden;
-  margin: 2px 0 0;
-  color: #8b98a5;
-  font-size: 12px;
+  color: var(--text-2);
+  font-size: 13.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Okunmamış mesaj sayısı */
 .conversation-unread {
-  align-self: flex-start;
+  grid-column: 3;
+  grid-row: 1 / 3;
+  align-self: center;
+  min-width: 22px;
   padding: 3px 7px;
-  border-radius: 12px;
-  background: var(--accent-color);
-  color: #fff !important;
-  font-size: 11px !important;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 11.5px;
   font-weight: 700;
+  text-align: center;
 }
 
-/* =========================================
-   12. MESAJLAŞMA PANELİ
-========================================= */
+.conversation-item:has(.conversation-unread) p {
+  color: var(--text);
+  font-weight: 600;
+}
 
+/* Sohbet paneli */
 .conversation-panel {
-  position: relative;
   display: flex;
   flex-direction: column;
-  width: 100%;
-  height: 100%;
   min-width: 0;
   min-height: 0;
-  background: #000;
 }
 
-/* Açık sohbet başlığı */
-.conversation-panel > h2,
 .conversation-header {
   display: flex;
-  flex-shrink: 0;
   align-items: center;
-  height: 65px;
-  margin: 0;
-  padding: 0 24px;
-  border-bottom: 1px solid var(--border-color);
-  color: #e7e9ea;
-  font-size: 19px;
+  min-height: 60px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--border);
+  font-size: 17px;
   font-weight: 700;
 }
 
-/* Boş sohbet ekranı */
 .conversation-empty {
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
-  width: 100%;
-  padding: 24px;
+  gap: 10px;
+  padding: 32px;
   text-align: center;
 }
 
 .messages-empty-logo {
-  color: #e7e9ea;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 76px;
-  font-weight: 800;
-  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  border-radius: 22px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.messages-empty-logo .icon {
+  width: 34px;
+  height: 34px;
+}
+
+.conversation-empty h2 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 .conversation-empty p {
-  color: #71767b;
+  max-width: 340px;
+  color: var(--text-3);
   font-size: 15px;
 }
-
-/* =========================================
-   13. MESAJ GEÇMİŞİ
-========================================= */
 
 .conversation-messages {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 14px;
+  gap: 6px;
   min-height: 0;
-  padding: 24px;
+  padding: 20px 22px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #333639 transparent;
+  color: var(--text-3);
+  font-size: 14px;
 }
 
-/* Mesaj balonları */
 .message-bubble {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: fit-content;
-  max-width: 70%;
-  padding: 11px 15px;
-  border-radius: 18px;
+  gap: 4px;
+  max-width: min(72%, 520px);
+  padding: 10px 14px;
+  border-radius: 20px;
   overflow-wrap: anywhere;
+  animation: fade-in 160ms var(--ease);
 }
 
 .message-bubble p {
-  margin: 0;
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.45;
   white-space: pre-wrap;
 }
 
@@ -1507,278 +1969,527 @@ button {
   opacity: 0.7;
 }
 
-/* Gönderilen mesaj */
 .message-bubble.sent {
   align-self: flex-end;
-  border-bottom-right-radius: 5px;
-  background: #1d9bf0;
-  color: #fff;
+  border-bottom-right-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 
-/* Alınan mesaj */
+.message-bubble.sent time {
+  text-align: right;
+}
+
 .message-bubble.received {
   align-self: flex-start;
-  border-bottom-left-radius: 5px;
-  background: #202327;
-  color: #e7e9ea;
+  border-bottom-left-radius: 6px;
+  background: var(--surface-3);
+  color: var(--text);
 }
-
-/* =========================================
-   14. MESAJ YAZMA ALANI
-========================================= */
 
 .message-composer {
   position: relative;
   display: flex;
-  flex-shrink: 0;
   align-items: flex-end;
-  gap: 12px;
-  padding: 16px 22px;
-  border-top: 1px solid var(--border-color);
+  gap: 10px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--border);
 }
 
 .message-composer textarea {
   flex: 1;
   min-width: 0;
   min-height: 46px;
-  max-height: 130px;
-  padding: 12px 16px;
-  resize: vertical;
-  border: 1px solid #333639;
-  border-radius: 18px;
+  max-height: 160px;
+  padding: 12px 18px;
+  resize: none;
+  field-sizing: content;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
   outline: none;
-  background: #16181c;
-  color: #e7e9ea;
-  font: inherit;
-  font-size: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 15px;
+  transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease);
 }
 
 .message-composer textarea:focus {
-  border-color: var(--accent-color);
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: none;
 }
 
 .message-composer textarea::placeholder {
-  color: #71767b;
+  color: var(--text-3);
 }
 
-.message-composer button {
-  flex-shrink: 0;
-  padding: 12px 22px;
-  border: 0;
-  border-radius: 24px;
-  background: var(--accent-color);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  transition: background 0.2s;
-}
-
-.message-composer button:hover {
-  background: #1684d4;
-}
-
-.message-composer button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.message-composer .btn {
+  min-height: 46px;
 }
 
 .message-status {
   position: absolute;
-  top: -22px;
-  left: 24px;
-  color: var(--accent-color);
+  top: -26px;
+  left: 22px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+  color: var(--text-2);
   font-size: 12px;
 }
 
-/* =========================================
-   15. RESPONSIVE MESAJLAR
-========================================= */
+.message-status:empty {
+  display: none;
+}
 
-@media (max-width: 760px) {
-  .app-layout:has(.messages-page) {
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-    gap: 0;
-  }
 
-  .app-layout:has(.messages-page) > .sidebar {
-    position: relative;
-    width: 100%;
-    min-height: auto;
-  }
+/* =========================================================
+   15. BİLDİRİMLER
+========================================================= */
 
-  .messages-page {
-    width: 100%;
-  }
+.notifications-header {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 
-  .messages-page .messages-layout {
-    grid-template-columns: minmax(170px, 35%) minmax(0, 1fr);
-    height: calc(100vh - 140px);
-  }
+.notifications-list > .feed-status {
+  padding: 28px 20px;
+}
 
-  .messages-list-header {
-    padding: 14px 10px;
-  }
+.notifications-empty {
+  padding: 56px 32px !important;
+  text-align: left;
+}
 
-  .conversation-item {
-    gap: 7px;
-    padding: 12px 8px;
-  }
+.notifications-empty strong {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
 
-  .conversation-avatar {
-    width: 34px;
-    height: 34px;
-    font-size: 14px;
-  }
+.notifications-empty p {
+  max-width: 420px;
+  color: var(--text-3);
+  font-size: 15px;
+}
 
-  .conversation-messages {
-    padding: 14px;
-  }
+.notification-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background var(--fast) var(--ease);
+  animation: fade-in 220ms var(--ease);
+}
 
-  .message-composer {
-    gap: 8px;
-    padding: 12px;
-  }
+.notification-item:hover {
+  background: var(--surface-hover);
+}
 
-  .message-composer button {
-    padding: 10px 14px;
+.notification-item:focus-visible {
+  box-shadow: inset var(--focus-ring);
+}
+
+.notification-item.is-unread {
+  background: var(--accent-softer);
+}
+
+.notification-item.is-unread:hover {
+  background: var(--accent-soft);
+}
+
+.notification-unread-dot {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.notification-icon {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
+.notification-icon .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.notification-like .notification-icon {
+  color: var(--like);
+}
+
+.notification-like .notification-icon .icon {
+  fill: currentColor;
+}
+
+.notification-reply .notification-icon,
+.notification-follow .notification-icon {
+  color: var(--accent);
+}
+
+.notification-body {
+  min-width: 0;
+}
+
+.notification-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding-right: 22px;
+}
+
+.notification-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--avatar-bg);
+  color: var(--avatar-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.notification-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.notification-time {
+  color: var(--text-3);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.notification-text {
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.notification-actor {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.notification-actor:hover {
+  text-decoration: underline;
+}
+
+.notification-snippet {
+  display: -webkit-box;
+  margin-top: 8px;
+  padding: 10px 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.notification-snippet.is-deleted {
+  color: var(--text-3);
+  font-style: italic;
+}
+
+
+/* =========================================================
+   ANİMASYONLAR
+========================================================= */
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes like-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
-@media (max-width: 480px) {
-  .messages-page .messages-layout {
-    grid-template-columns: 1fr;
-    height: auto;
-    min-height: calc(100vh - 140px);
+
+/* =========================================================
+   16. DUYARLI TASARIM
+========================================================= */
+
+/* Geniş tablet / küçük dizüstü: sağ panel kapanır */
+@media (max-width: 1180px) {
+  :root {
+    --sidebar-width: 240px;
+  }
+
+  .app-layout {
+    grid-template-columns: var(--sidebar-width) minmax(0, var(--main-width));
+  }
+
+  .right-panel {
+    display: none;
+  }
+
+  .app-layout--wide {
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  }
+}
+
+/* Tablet: sol menü yalnızca ikonlardan oluşur */
+@media (max-width: 1000px) {
+  :root {
+    --sidebar-width: 80px;
+  }
+
+  .app-layout {
+    gap: 0;
+    padding: 0 12px;
+  }
+
+  .sidebar {
+    align-items: center;
+    padding: 14px 8px;
+  }
+
+  .brand {
+    padding: 8px;
+  }
+
+  .brand-name,
+  .nav-label,
+  .post-button-label,
+  .sidebar-user-info {
+    display: none;
+  }
+
+  .nav-item {
+    justify-content: center;
+    width: 52px;
+    min-height: 52px;
+    padding: 0;
+  }
+
+  .nav-badge {
+    position: absolute;
+    top: 6px;
+    right: 4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 10.5px;
+  }
+
+  .post-button {
+    width: 52px;
+    min-height: 52px;
+    padding: 0;
+  }
+
+  .post-button-icon {
+    display: block;
+    width: 24px;
+    height: 24px;
+  }
+
+  .sidebar-user {
+    padding: 6px;
+  }
+
+  .messages-layout {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+}
+
+/* Mobil: menü alt sekme çubuğuna dönüşür */
+@media (max-width: 640px) {
+  :root {
+    --bottom-bar-height: 62px;
+    --header-height: 56px;
+  }
+
+  body {
+    font-size: 15px;
+  }
+
+  .app-layout,
+  .app-layout--wide {
+    display: block;
+    padding: 0;
+  }
+
+  .feed {
+    min-height: calc(100vh - var(--bottom-bar-height));
+    border: 0;
+  }
+
+  /* Yüzen buton son içeriğin üstünü kapatmasın */
+  .feed:not(.messages-page) {
+    padding-bottom: 88px;
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 50;
+    flex-direction: row;
+    height: var(--bottom-bar-height);
+    padding: 0 6px env(safe-area-inset-bottom);
+    border-top: 1px solid var(--border);
+    background: var(--overlay);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
     overflow: visible;
   }
 
-  .messages-list-panel {
-    max-height: 260px;
-    border-right: 0;
-    border-bottom: 1px solid var(--border-color);
+  .brand,
+  .sidebar-user {
+    display: none;
   }
 
-  .conversation-panel {
-    min-height: 400px;
+  .navigation {
+    flex: 1;
+    flex-direction: row;
+    justify-content: space-around;
+  }
+
+  .nav-item {
+    width: 56px;
+    min-height: 52px;
+  }
+
+  .nav-item:hover {
+    background: transparent;
+  }
+
+  /* Gönderi butonu: sağ altta yüzen buton */
+  .post-button {
+    position: fixed;
+    right: 16px;
+    bottom: calc(var(--bottom-bar-height) + 16px);
+    width: 56px;
+    min-height: 56px;
+    margin: 0;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .feed-header,
+  .profile-header {
+    padding: 8px 16px;
+  }
+
+  .tweet-composer,
+  .tweet-card {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .tweet-actions {
+    max-width: none;
+  }
+
+  .profile-cover {
+    height: 140px;
+  }
+
+  .profile-avatar {
+    top: -46px;
+    left: 16px;
+    width: 92px;
+    height: 92px;
+    font-size: 34px;
+  }
+
+  .profile-details {
+    padding: 10px 16px 0;
+  }
+
+  .profile-actions {
+    min-height: 44px;
+    margin-bottom: 16px;
+  }
+
+  .profile-edit-form {
+    margin: 8px 12px 16px;
+    padding: 16px;
+  }
+
+  .profile-relations {
+    margin: 0 -16px;
+  }
+
+  .notification-item {
+    padding: 12px 16px;
+  }
+
+  .auth-card {
+    padding: 32px 22px 24px;
+    border-radius: var(--radius-lg);
+  }
+
+  /* Mesajlar: liste üstte, sohbet altta */
+  .messages-page {
+    height: calc(100vh - var(--bottom-bar-height));
+    min-height: 0;
+  }
+
+  .messages-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 40%) minmax(0, 1fr);
+  }
+
+  .messages-list-panel {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
   }
 
   .message-bubble {
     max-width: 85%;
   }
-}
 
+  .conversation-empty {
+    padding: 20px;
+  }
 
-/* =====================================
-   USER SEARCH RESULTS
-===================================== */
-
-.user-search-results {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 240px;
-  margin-top: 8px;
-  overflow-y: auto;
-}
-
-.user-search-results:empty {
-  display: none;
-}
-
-/* Search result card */
-
-.user-search-result {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 11px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: #16181c;
-  color: #e7e9ea;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s;
-}
-
-.user-search-result:hover {
-  background: #202327;
-  border-color: #333639;
-}
-
-/* Avatar */
-
-.user-search-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: #273340;
-  color: white;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-/* User information */
-
-.user-search-info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 4px;
-}
-
-.user-search-info strong {
-  color: #e7e9ea;
-  font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.user-search-info small {
-  color: #71767b;
-  font-size: 12px;
-}
-
-/* Profil aksiyon butonları */
-.profile-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-/* Mesaj Yaz butonu solda */
-#message-user-button {
-  order: 1;
-  padding: 12px 22px;
-  border: 1px solid #1d9bf0;
-  border-radius: 9999px;
-  background: transparent;
-  color: #1d9bf0;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-#message-user-button:hover {
-  background: rgba(29, 155, 240, 0.12);
-}
-
-#message-user-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Takip Et butonu sağda */
-#follow-user-button {
-  order: 2;
+  .conversation-empty h2 {
+    font-size: 20px;
+  }
 }

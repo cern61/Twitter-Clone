@@ -1,3 +1,4 @@
+import { handleUnauthorized } from './session.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -64,13 +65,19 @@ export async function getUserTweets(username, cursor = null) {
     url.searchParams.set('cursor', cursor);
   }
 
+  // Beğeni durumunun (isLiked) doğru gelmesi için token gönderilir.
+  const token = sessionStorage.getItem('authToken');
+
   let response;
 
   try {
     response = await fetch(url, {
       method: 'GET',
       headers: {
-        Accept: 'application/json'
+        Accept: 'application/json',
+        ...(token && {
+          Authorization: `Bearer ${token}`
+        })
       }
     });
   } catch {
@@ -101,24 +108,36 @@ export async function updateMyProfile(profileData) {
     throw new Error('Profil düzenlemek için giriş yapmalısınız.');
   }
 
-  const response = await fetch(
-    `${API_BASE_URL.replace(/\/$/, '')}/api/users/me`,
-    {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify({
-        displayName: profileData.displayName,
-        bio: profileData.bio || null,
-        location: profileData.location || null,
-        website: profileData.website || null,
-        avatarUrl: profileData.avatarUrl || null
-      })
-    }
-  );
+  if (!API_BASE_URL) {
+    throw new Error('Backend API adresi tanımlanmamış.');
+  }
+
+  let response;
+
+  try {
+    response = await fetch(
+      `${API_BASE_URL.replace(/\/$/, '')}/api/users/me`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          displayName: profileData.displayName,
+          bio: profileData.bio || null,
+          location: profileData.location || null,
+          website: profileData.website || null,
+          avatarUrl: profileData.avatarUrl || null
+        })
+      }
+    );
+  } catch {
+    throw new Error('Profil güncellenirken sunucuya bağlanılamadı.');
+  }
+
+  handleUnauthorized(response);
 
   const data = await response.json().catch(() => null);
 
@@ -146,6 +165,10 @@ export async function uploadAvatar(file) {
 
   if (!file) {
     throw new Error('Lütfen bir fotoğraf seçin.');
+  }
+
+  if (!API_BASE_URL) {
+    throw new Error('Backend API adresi tanımlanmamış.');
   }
 
   const allowedTypes = [
@@ -182,6 +205,8 @@ export async function uploadAvatar(file) {
   } catch {
     throw new Error('Fotoğraf yüklenirken sunucuya bağlanılamadı.');
   }
+
+  handleUnauthorized(response);
 
   const data = await response.json().catch(() => null);
 
@@ -298,6 +323,8 @@ async function changeFollowStatus(username, method) {
     throw new Error('Takip işlemi sırasında sunucuya bağlanılamadı.');
   }
 
+  handleUnauthorized(response);
+
   if (!response.ok) {
     const data = await response.json().catch(() => null);
 
@@ -327,16 +354,28 @@ export async function getUserSuggestions() {
     throw new Error('Önerilen kullanıcıları görmek için giriş yapmalısınız.');
   }
 
-  const response = await fetch(
-    `${API_BASE_URL.replace(/\/$/, '')}/api/users/suggestions`,
-    {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`
+  if (!API_BASE_URL) {
+    throw new Error('Backend API adresi tanımlanmamış.');
+  }
+
+  let response;
+
+  try {
+    response = await fetch(
+      `${API_BASE_URL.replace(/\/$/, '')}/api/users/suggestions`,
+      {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`
+        }
       }
-    }
-  );
+    );
+  } catch {
+    throw new Error('Önerilen kullanıcılara ulaşılamadı.');
+  }
+
+  handleUnauthorized(response);
 
   const data = await response.json().catch(() => null);
 

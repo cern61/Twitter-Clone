@@ -1,3 +1,5 @@
+import { handleUnauthorized } from './session.js';
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 export async function createTweet(content, parentId = null) {
@@ -32,6 +34,8 @@ export async function createTweet(content, parentId = null) {
     } catch {
         throw new Error("Sunucuya bağlanılamadı.");
     }
+
+    handleUnauthorized(response);
 
     const data = await response.json().catch(() => null);
 
@@ -84,6 +88,8 @@ async function sendTweetAction(tweetId, method) {
     } catch {
         throw new Error("Sunucuya bağlanılamadı.");
     }
+
+    handleUnauthorized(response);
 
     if (!response.ok) {
         const data = await response.json().catch(() => null);
@@ -197,6 +203,8 @@ export async function deleteTweet(tweetId) {
     } catch {
         throw new Error("Sunucuya bağlanılamadı.");
     }
+
+    handleUnauthorized(response);
 
     if (!response.ok) {
         const data = await response.json().catch(() => null);

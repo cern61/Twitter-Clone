@@ -1,3 +1,4 @@
+import { handleUnauthorized } from './session.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -75,6 +76,8 @@ export async function getHomeFeed(cursor = null) {
   } catch {
     throw new Error('Kişiselleştirilmiş akışa ulaşılamadı.');
   }
+
+  handleUnauthorized(response);
 
   const data = await response.json().catch(() => null);
 

@@ -1,5 +1,5 @@
 import './style.css';
-import { renderProfilePage } from './pages/ProfilePage.js';
+import { renderProfilePage, renderProfileShell } from './pages/ProfilePage.js';
 import { renderHomePage } from './pages/HomePage.js';
 import { renderLoginPage } from './pages/LoginPage.js';
 import { renderRegisterPage } from './pages/RegisterPage.js';
@@ -7,9 +7,13 @@ import { renderTweetCard } from './components/TweetCard.js';
 import { getHomeFeed } from './services/feedService.js';
 import {
   renderMessagesPage,
-  loadConversations,
-  bindNewConversationForm
+  loadConversations
 } from './pages/MessagesPage.js';
+import {
+  renderNotificationsPage,
+  initNotificationsPage
+} from './pages/NotificationsPage.js';
+import { refreshNavBadges } from './components/NavBadges.js';
 import {
   getUserProfile,
   getUserTweets,
@@ -37,7 +41,102 @@ import {
 const app = document.querySelector('#app');
 let homeFeedCursor = null;
 let isLoadingHomeFeed = false;
-let homeFeedHasMore = true;
+let homeFeedRequestId = 0;
+
+// Backend karakterleri "rune" olarak sayar; emoji tek karakterdir.
+const countCharacters = (text) => [...text].length;
+
+// Yanıt listesini ekrana çizer.
+function renderReplies(container, items) {
+  const replies = items.filter(reply =>
+    !reply.isDeleted &&
+    !reply.parentDeleted &&
+    typeof reply.content === 'string' &&
+    reply.content.trim().length > 0
+  );
+
+  container.replaceChildren();
+
+  if (replies.length === 0) {
+    container.textContent = 'Henüz yanıt bulunmuyor.';
+    return;
+  }
+
+  replies.forEach(reply => {
+    const item = document.createElement('div');
+    item.className = 'tweet-reply';
+
+    const author = reply.author ?? {};
+
+    const header = document.createElement('div');
+    header.className = 'tweet-reply-header';
+
+    const authorName = document.createElement('strong');
+    authorName.textContent = author.displayName || 'Kullanıcı';
+
+    const username = document.createElement('span');
+    username.textContent =
+      `@${(author.username || 'kullanici').replace(/^@/, '')}`;
+
+    header.append(authorName, username);
+
+    const content = document.createElement('p');
+    content.textContent = reply.content;
+
+    item.append(header, content);
+    container.appendChild(item);
+  });
+}
+
+// Akışta ve profilde gösterilebilecek ana gönderiler.
+function filterVisibleTweets(items, container) {
+  const existingIds = new Set(
+    [...container.querySelectorAll('.tweet-card')]
+      .map(card => card.dataset.tweetId)
+  );
+
+  return items.filter(tweet =>
+    tweet.parentId === null &&
+    !tweet.isDeleted &&
+    typeof tweet.content === 'string' &&
+    tweet.content.trim().length > 0 &&
+    !existingIds.has(String(tweet.id))
+  );
+}
+
+// Gönderi listesini HTML'e çevirir.
+function renderTweetList(tweets, fallbackAuthor = {}) {
+  const currentUser = JSON.parse(
+    sessionStorage.getItem('authUser') || 'null'
+  );
+
+  return tweets.map(tweet => {
+    const author = tweet.author ?? {};
+    const displayName =
+      author.displayName || fallbackAuthor.displayName || 'Kullanıcı';
+    const username =
+      author.username || fallbackAuthor.username || 'kullanici';
+
+    return renderTweetCard({
+      id: tweet.id,
+      displayName,
+      username,
+      avatar: displayName.trim().charAt(0).toUpperCase(),
+      avatarUrl: author.avatarUrl || fallbackAuthor.avatarUrl,
+      createdAt: tweet.createdAt,
+      content: tweet.content,
+      likeCount: tweet.likeCount,
+      replyCount: tweet.replyCount,
+      isLiked: tweet.isLiked,
+      isOwner: Boolean(
+        currentUser?.id &&
+        author.id &&
+        String(currentUser.id).toLowerCase() ===
+        String(author.id).toLowerCase()
+      )
+    });
+  }).join('');
+}
 
 // Hata mesajlarını ekranda gösterir.
 function showMessage(elementId, message) {
@@ -108,7 +207,8 @@ function bindRegisterForm() {
         password: formData.get('password')
       });
 
-      window.location.hash = '#login';
+      // Kayıt cevabı token içerir; kullanıcı zaten giriş yapmış olur.
+      window.location.hash = '#home';
 
     } catch (error) {
       showMessage('register-message', error.message);
@@ -132,21 +232,14 @@ function bindTweetComposer() {
 
   let isSubmitting = false;
 
-  // Gönderi oluşturma kısayolu
-  const postShortcut = document.querySelector('.post-button');
-
-  if (postShortcut) {
-    postShortcut.addEventListener('click', () => {
-      textarea.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center'
-      });
-      textarea.focus();
-    });
+  // Başka sayfadan "Gönderi Oluştur" ile gelindiyse yazma alanına odaklan.
+  if (sessionStorage.getItem('focusComposer')) {
+    sessionStorage.removeItem('focusComposer');
+    textarea.focus();
   }
 
   function updateComposer() {
-    const length = textarea.value.length;
+    const length = countCharacters(textarea.value.trim());
 
     counter.textContent = `${length}/280`;
     button.disabled =
@@ -184,7 +277,6 @@ function bindTweetComposer() {
   updateComposer();
 }
 
-
 function bindTweetInteractions() {
   if (!app) return;
 
@@ -193,6 +285,21 @@ function bindTweetInteractions() {
     const target = event.target;
 
     if (!(target instanceof Element)) return;
+
+    // "Gönderi Oluştur" kısayolu: her sayfada çalışır.
+    if (target.closest('.post-button')) {
+      const composer = app.querySelector('#tweet-content');
+
+      if (composer) {
+        composer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        composer.focus();
+      } else {
+        sessionStorage.setItem('focusComposer', 'true');
+        window.location.hash = '#home';
+      }
+
+      return;
+    }
 
     const button = target.closest('button[data-action]');
 
@@ -221,7 +328,32 @@ function bindTweetInteractions() {
 
       try {
         await deleteTweet(tweetId);
+
+        const list = card.parentElement;
         card.remove();
+
+        // Profildeki gönderi sayısını azalt.
+        const tweetCountElement = app.querySelector('#profile-tweet-count');
+
+        if (tweetCountElement) {
+          tweetCountElement.textContent = String(
+            Math.max(0, (Number(tweetCountElement.textContent) || 0) - 1)
+          );
+        }
+
+        // Liste boşaldıysa ve yüklenecek başka sayfa yoksa bilgi göster.
+        const moreButton = app.querySelector(
+          '#load-more-tweets, #load-more-profile-tweets'
+        );
+
+        if (
+          list?.isConnected &&
+          !list.querySelector('.tweet-card') &&
+          (!moreButton || moreButton.hidden)
+        ) {
+          list.innerHTML =
+            '<p class="feed-status">Henüz gönderi bulunmuyor.</p>';
+        }
 
       } catch (error) {
         alert(error.message);
@@ -271,12 +403,6 @@ function bindTweetInteractions() {
 
         button.classList.toggle('is-liked', newLiked);
 
-        const likeIcon = button.querySelector('.like-icon');
-
-        if (likeIcon) {
-          likeIcon.textContent = newLiked ? '♥' : '♡';
-        }
-
         button.setAttribute(
           'aria-label',
           newLiked ? 'Beğeniyi kaldır' : 'Beğen'
@@ -291,7 +417,6 @@ function bindTweetInteractions() {
         }
       }
     }
-
 
     // YANIT FORMUNU AÇ / KAPAT VE API'DEN YANITLARI GETİR
     if (button.dataset.action === 'reply') {
@@ -323,38 +448,7 @@ function bindTweetInteractions() {
 
         if (!card.isConnected) return;
 
-        const replies = page.items.filter(reply =>
-          !reply.isDeleted &&
-          !reply.parentDeleted &&
-          typeof reply.content === 'string' &&
-          reply.content.trim().length > 0
-        );
-
-        repliesContainer.replaceChildren();
-
-        if (replies.length === 0) {
-          repliesContainer.textContent = 'Henüz yanıt bulunmuyor.';
-        } else {
-          replies.forEach(reply => {
-            const item = document.createElement('div');
-            item.className = 'tweet-reply';
-
-            const author = reply.author ?? {};
-
-            const authorName = document.createElement('strong');
-            authorName.textContent = author.displayName || 'Kullanıcı';
-
-            const username = document.createElement('span');
-            username.textContent =
-              ` @${(author.username || 'kullanici').replace(/^@/, '')}`;
-
-            const content = document.createElement('p');
-            content.textContent = reply.content;
-
-            item.append(authorName, username, content);
-            repliesContainer.appendChild(item);
-          });
-        }
+        renderReplies(repliesContainer, page.items);
 
         repliesContainer.dataset.loaded = 'true';
 
@@ -379,11 +473,10 @@ function bindTweetInteractions() {
     const counter = form.querySelector('.reply-counter');
     const button = form.querySelector('button[type="submit"]');
 
-    counter.textContent = `${textarea.value.length}/280`;
+    const length = countCharacters(textarea.value.trim());
 
-    button.disabled =
-      textarea.value.trim().length === 0 ||
-      textarea.value.length > 280;
+    counter.textContent = `${length}/280`;
+    button.disabled = length === 0 || length > 280;
   });
 
   // GERÇEK API ÜZERİNDEN YANIT GÖNDERME
@@ -439,38 +532,7 @@ function bindTweetInteractions() {
 
         if (!card.isConnected) return;
 
-        repliesContainer.replaceChildren();
-
-        if (page.items.length === 0) {
-          repliesContainer.textContent = 'Henüz yanıt bulunmuyor.';
-        } else {
-          page.items
-            .filter(reply =>
-              !reply.isDeleted &&
-              !reply.parentDeleted &&
-              typeof reply.content === 'string' &&
-              reply.content.trim().length > 0
-            )
-            .forEach(reply => {
-              const item = document.createElement('div');
-              item.className = 'tweet-reply';
-
-              const author = reply.author ?? {};
-
-              const authorName = document.createElement('strong');
-              authorName.textContent = author.displayName || 'Kullanıcı';
-
-              const username = document.createElement('span');
-              username.textContent =
-                ` @${(author.username || 'kullanici').replace(/^@/, '')}`;
-
-              const replyContent = document.createElement('p');
-              replyContent.textContent = reply.content;
-
-              item.append(authorName, username, replyContent);
-              repliesContainer.appendChild(item);
-            });
-        }
+        renderReplies(repliesContainer, page.items);
 
         repliesContainer.dataset.loaded = 'true';
 
@@ -485,14 +547,13 @@ function bindTweetInteractions() {
     } finally {
       if (submitButton.isConnected) {
         submitButton.textContent = 'Yanıtla';
-        submitButton.disabled =
-          textarea.value.trim().length === 0;
+        const length = countCharacters(textarea.value.trim());
+        submitButton.disabled = length === 0 || length > 280;
       }
     }
   });
 
 }
-
 
 // Backend üzerinden gerçek gönderileri yükle
 
@@ -500,14 +561,18 @@ async function loadPublicFeed(loadMore = false) {
   const feed = document.querySelector('.tweet-feed');
   const moreButton = document.querySelector('#load-more-tweets');
 
-  if (!feed || isLoadingHomeFeed) return;
+  if (!feed) return;
 
-  if (loadMore && (!homeFeedHasMore || !homeFeedCursor)) return;
+  if (loadMore && (isLoadingHomeFeed || !homeFeedCursor)) return;
+
+  // Yeni istek, devam eden eski isteğin sonucunu geçersiz kılar.
+  const requestId = ++homeFeedRequestId;
+  const isStale = () =>
+    requestId !== homeFeedRequestId || !feed.isConnected;
 
   if (!loadMore) {
     homeFeedCursor = null;
-    homeFeedHasMore = true;
-    feed.textContent = 'Gönderiler yükleniyor...';
+    feed.innerHTML = '<p class="feed-status">Gönderiler yükleniyor...</p>';
 
     if (moreButton) moreButton.hidden = true;
   }
@@ -520,78 +585,37 @@ async function loadPublicFeed(loadMore = false) {
   }
 
   try {
-    const page = await getHomeFeed(
-      loadMore ? homeFeedCursor : null
+    const page = await getHomeFeed(loadMore ? homeFeedCursor : null);
+
+    if (isStale()) return;
+
+    feed.querySelector('.feed-status')?.remove();
+
+    const tweetHTML = renderTweetList(
+      filterVisibleTweets(page.items, feed)
     );
-
-    if (!feed.isConnected) return;
-
-    const currentUser = JSON.parse(
-      sessionStorage.getItem('authUser') || 'null'
-    );
-
-    const existingIds = new Set(
-      [...feed.querySelectorAll('.tweet-card')]
-        .map(card => card.dataset.tweetId)
-    );
-
-    const tweets = page.items.filter(tweet =>
-      tweet.parentId === null &&
-      !tweet.isDeleted &&
-      typeof tweet.content === 'string' &&
-      tweet.content.trim().length > 0 &&
-      !existingIds.has(String(tweet.id))
-    );
-
-    const tweetHTML = tweets.map(tweet => {
-      const author = tweet.author ?? {};
-      const displayName = author.displayName || 'Kullanıcı';
-      const rawUsername = author.username || 'kullanici';
-
-      return renderTweetCard({
-        id: tweet.id,
-        displayName,
-        username: rawUsername.startsWith('@')
-          ? rawUsername
-          : `@${rawUsername}`,
-        avatar: displayName.trim().charAt(0).toUpperCase(),
-        content: tweet.content,
-        likeCount: tweet.likeCount,
-        replyCount: tweet.replyCount,
-        isLiked: tweet.isLiked,
-        parentId: tweet.parentId,
-        parentContent: tweet.parentContent,
-        parentDeleted: tweet.parentDeleted,
-        isOwner: Boolean(
-          currentUser?.id &&
-          author.id &&
-          String(currentUser.id).toLowerCase() ===
-          String(author.id).toLowerCase()
-        )
-      });
-    }).join('');
 
     if (loadMore) {
-      if (tweetHTML) {
-        feed.insertAdjacentHTML('beforeend', tweetHTML);
-      }
+      feed.insertAdjacentHTML('beforeend', tweetHTML);
     } else {
-      feed.innerHTML = tweetHTML || 'Henüz gönderi bulunmuyor.';
+      feed.innerHTML = tweetHTML ||
+        '<p class="feed-status">Henüz gönderi bulunmuyor.</p>';
     }
 
     homeFeedCursor = page.nextCursor ?? null;
-    homeFeedHasMore = Boolean(homeFeedCursor);
 
     if (moreButton) {
-      moreButton.hidden = !homeFeedHasMore;
+      moreButton.hidden = !homeFeedCursor;
     }
 
   } catch (error) {
-    if (!feed.isConnected) return;
+    if (isStale()) return;
 
     const message = document.createElement('p');
     message.className = 'feed-status';
     message.textContent = `Gönderiler yüklenemedi: ${error.message}`;
+
+    feed.querySelector('.feed-status')?.remove();
 
     if (loadMore) {
       feed.appendChild(message);
@@ -600,15 +624,16 @@ async function loadPublicFeed(loadMore = false) {
     }
 
   } finally {
-    isLoadingHomeFeed = false;
+    if (requestId === homeFeedRequestId) {
+      isLoadingHomeFeed = false;
 
-    if (moreButton?.isConnected) {
-      moreButton.disabled = false;
-      moreButton.textContent = 'Daha Fazla Gönderi Yükle';
+      if (moreButton?.isConnected) {
+        moreButton.disabled = false;
+        moreButton.textContent = 'Daha Fazla Gönderi Yükle';
+      }
     }
   }
 }
-
 
 async function loadUserSuggestions() {
   const container = app.querySelector('.suggestions');
@@ -722,7 +747,6 @@ async function loadUserSuggestions() {
   }
 }
 
-
 async function loadProfile(username) {
   const currentHash = window.location.hash;
 
@@ -736,11 +760,11 @@ async function loadProfile(username) {
   const isOwnProfile =
     normalizeUsername(currentUser?.username) === normalizeUsername(username);
 
-  app.innerHTML = `
+  app.innerHTML = renderProfileShell(`
     <section class="profile-page">
       <p class="feed-status">Profil yükleniyor...</p>
     </section>
-  `;
+  `, isOwnProfile ? 'profile' : '');
 
   try {
     // 1. Profil bilgilerini getir
@@ -750,7 +774,7 @@ async function loadProfile(username) {
 
     // Profil arayüzünü oluştur
     app.innerHTML = renderProfilePage({ ...profile, isOwnProfile });
-
+    refreshNavBadges();
 
     const followButton = app.querySelector('#follow-user-button');
 
@@ -771,6 +795,8 @@ async function loadProfile(username) {
         const newFollowing = !isFollowing;
 
         followButton.dataset.following = String(newFollowing);
+        followButton.classList.toggle('btn-outline', newFollowing);
+        followButton.classList.toggle('btn-light', !newFollowing);
         followButton.textContent = newFollowing
           ? 'Takibi Bırak'
           : 'Takip Et';
@@ -927,6 +953,7 @@ async function loadProfile(username) {
       const avatarFile = avatarInput?.files?.[0] || null;
 
       saveButton.disabled = true;
+      message.style.color = '';
       message.textContent = 'Profil güncelleniyor...';
 
       try {
@@ -978,61 +1005,6 @@ async function loadProfile(username) {
       }
     });
 
-    // Düzenleme formunu aç
-    editButton?.addEventListener('click', () => {
-      editForm.hidden = false;
-
-      editForm.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center'
-      });
-
-      editForm.querySelector('[name="displayName"]')?.focus();
-    });
-
-    // Düzenlemeyi iptal et
-    cancelButton?.addEventListener('click', () => {
-      editForm.reset();
-      editForm.hidden = true;
-      message.textContent = '';
-    });
-
-    // Profili API üzerinden güncelle
-    editForm?.addEventListener('submit', async (event) => {
-      event.preventDefault();
-
-      const formData = new FormData(editForm);
-      const saveButton = app.querySelector('#save-profile-button');
-
-      saveButton.disabled = true;
-      message.textContent = 'Profil güncelleniyor...';
-
-      try {
-        await updateMyProfile({
-          displayName: formData.get('displayName'),
-          bio: formData.get('bio'),
-          location: formData.get('location'),
-          website: formData.get('website'),
-          avatarUrl: formData.get('avatarUrl')
-        });
-
-        if (window.location.hash !== currentHash) return;
-
-        // Güncellenen profili yeniden getir
-        await loadProfile(username);
-
-      } catch (error) {
-        if (window.location.hash !== currentHash) return;
-
-        message.textContent = error.message;
-        message.style.color = 'red';
-
-      } finally {
-        if (saveButton.isConnected) {
-          saveButton.disabled = false;
-        }
-      }
-    });
     // 3. Profil gönderilerini sayfalı yükle
     const postsContainer = app.querySelector('.profile-posts');
     const moreProfileButton = app.querySelector(
@@ -1053,7 +1025,8 @@ async function loadProfile(username) {
       isLoadingProfileTweets = true;
 
       if (!loadMore) {
-        postsContainer.textContent = 'Gönderiler yükleniyor...';
+        postsContainer.innerHTML =
+          '<p class="feed-status">Gönderiler yükleniyor...</p>';
       }
 
       if (moreProfileButton) {
@@ -1062,68 +1035,31 @@ async function loadProfile(username) {
       }
 
       try {
-        const page = await getUserTweets(
-          username,
-          loadMore ? profileCursor : null
-        );
+        let cursor = loadMore ? profileCursor : null;
+        let page;
+        let tweets;
 
-        if (
-          window.location.hash !== currentHash ||
-          !postsContainer.isConnected
-        ) return;
+        // Bir sayfanın tamamı yanıtsa sonraki sayfaya geç.
+        do {
+          page = await getUserTweets(username, cursor);
 
-        const existingIds = new Set(
-          [...postsContainer.querySelectorAll('.tweet-card')]
-            .map(card => card.dataset.tweetId)
-        );
+          if (
+            window.location.hash !== currentHash ||
+            !postsContainer.isConnected
+          ) return;
 
-        const tweets = page.items.filter(tweet =>
-          tweet.parentId === null &&
-          !tweet.isDeleted &&
-          typeof tweet.content === 'string' &&
-          tweet.content.trim().length > 0 &&
-          !existingIds.has(String(tweet.id))
-        );
+          tweets = filterVisibleTweets(page.items, postsContainer);
+          cursor = page.nextCursor ?? null;
+        } while (tweets.length === 0 && cursor);
 
-        const tweetHTML = tweets.map(tweet => {
-          const author = tweet.author ?? {};
-
-          const displayName =
-            author.displayName || profile.displayName || 'Kullanıcı';
-
-          const rawUsername =
-            author.username || profile.username || 'kullanici';
-
-          return renderTweetCard({
-            id: tweet.id,
-            displayName,
-            username: rawUsername.startsWith('@')
-              ? rawUsername
-              : `@${rawUsername}`,
-            avatar: displayName.trim().charAt(0).toUpperCase(),
-            content: tweet.content,
-            likeCount: tweet.likeCount,
-            replyCount: tweet.replyCount,
-            isLiked: tweet.isLiked,
-            parentId: tweet.parentId,
-            parentContent: tweet.parentContent,
-            parentDeleted: tweet.parentDeleted,
-            isOwner: Boolean(
-              currentUser?.id &&
-              author.id &&
-              String(currentUser.id).toLowerCase() ===
-              String(author.id).toLowerCase()
-            )
-          });
-        }).join('');
+        const tweetHTML = renderTweetList(tweets, profile);
 
         if (loadMore) {
-          if (tweetHTML) {
-            postsContainer.insertAdjacentHTML('beforeend', tweetHTML);
-          }
+          postsContainer.querySelector('.feed-status')?.remove();
+          postsContainer.insertAdjacentHTML('beforeend', tweetHTML);
         } else {
-          postsContainer.innerHTML =
-            tweetHTML || 'Henüz gönderi bulunmuyor.';
+          postsContainer.innerHTML = tweetHTML ||
+            '<p class="feed-status">Henüz gönderi bulunmuyor.</p>';
         }
 
         profileCursor = page.nextCursor ?? null;
@@ -1135,10 +1071,17 @@ async function loadProfile(username) {
 
       } catch (error) {
         const message = document.createElement('p');
+        message.className = 'feed-status';
         message.textContent =
           `Gönderiler yüklenemedi: ${error.message}`;
 
-        postsContainer.appendChild(message);
+        postsContainer.querySelector('.feed-status')?.remove();
+
+        if (loadMore) {
+          postsContainer.appendChild(message);
+        } else {
+          postsContainer.replaceChildren(message);
+        }
 
       } finally {
         isLoadingProfileTweets = false;
@@ -1157,7 +1100,6 @@ async function loadProfile(username) {
 
     await loadProfileTweets();
 
-
   } catch (error) {
     if (window.location.hash !== currentHash) return;
 
@@ -1172,14 +1114,12 @@ async function loadProfile(username) {
   }
 }
 
-
-
 function renderApp() {
   if (!app) return;
 
   const hash = window.location.hash;
 
-  const profileMatch = hash.match(/^#profile(?:\/(.+))?$/);
+  const profileMatch = hash.match(/^#profile(?:\/(.*))?$/);
 
   if (profileMatch) {
     const currentUser = JSON.parse(
@@ -1188,9 +1128,17 @@ function renderApp() {
 
     const token = sessionStorage.getItem('authToken');
 
-    const username = profileMatch[1]
-      ? decodeURIComponent(profileMatch[1])
-      : currentUser?.username;
+    // Bozuk kodlanmış adres (ör. %E0) uygulamayı çökertmesin.
+    let requestedUsername = '';
+
+    try {
+      requestedUsername = decodeURIComponent(profileMatch[1] || '').trim();
+    } catch {
+      requestedUsername = '';
+    }
+
+    // "#profile" veya "#profile/" kendi profilini açar.
+    const username = requestedUsername || currentUser?.username;
 
     if (!token || !username) {
       window.location.hash = '#login';
@@ -1219,8 +1167,19 @@ function renderApp() {
       }
 
       app.innerHTML = renderMessagesPage();
+      refreshNavBadges();
       loadConversations();
-      bindNewConversationForm();
+      break;
+
+    case '#notifications':
+      if (!sessionStorage.getItem('authToken')) {
+        window.location.hash = '#login';
+        return;
+      }
+
+      app.innerHTML = renderNotificationsPage();
+      refreshNavBadges();
+      initNotificationsPage();
       break;
 
     case '#home': {
@@ -1230,6 +1189,7 @@ function renderApp() {
       }
 
       app.innerHTML = renderHomePage();
+      refreshNavBadges();
       loadUserSuggestions();
       bindTweetComposer();
 
@@ -1243,9 +1203,10 @@ function renderApp() {
       break;
     }
 
-
     default:
-      window.location.hash = '#login';
+      // Giriş yapmış kullanıcıyı giriş ekranına atma.
+      window.location.hash =
+        sessionStorage.getItem('authToken') ? '#home' : '#login';
       break;
   }
 }
