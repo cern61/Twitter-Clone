@@ -3,6 +3,7 @@ import { renderSidebar } from '../components/Sidebar.js';
 import { icon } from '../components/icons.js';
 import { refreshNavBadges } from '../components/NavBadges.js';
 import { getUserProfile } from '../services/profileService.js';
+import { createPoller } from '../utils/poller.js';
 import {
   getConversations,
   getConversation,
@@ -14,6 +15,16 @@ let activeUsername = null;
 let userSearchTimeout = null;
 let conversationsLoaded = false;
 
+// Otomatik yenileme: açık sohbet her turda (5 sn),
+// sohbet listesi ve menü rozetleri her 3 turda bir (15 sn) yenilenir.
+const MESSAGE_POLL_INTERVAL_MS = 5000;
+const LIST_REFRESH_EVERY_TICKS = 3;
+
+let messagesPoller = null;
+let pollTickCount = 0;
+// Açık sohbeti sessizce yenileyen fonksiyon (openConversation ayarlar).
+let refreshActiveConversation = null;
+
 // Kullanıcı adları backend'de harfe duyarsızdır (citext).
 const isSameUsername = (a, b) =>
   String(a || '').toLowerCase() === String(b || '').toLowerCase();
@@ -24,6 +35,7 @@ const isSameUsername = (a, b) =>
 export function renderMessagesPage() {
   activeUsername = null;
   conversationsLoaded = false;
+  refreshActiveConversation = null;
 
   return `
     <div class="app-layout app-layout--wide">
@@ -355,6 +367,60 @@ async function searchUserInDatabase(username) {
 // BACKEND'DEN SOHBETLERİ GETİR
 // =====================================
 
+// Sohbet listesini sessizce yeniler: hata olursa ekrandaki liste kalır,
+// arama filtresi ve klavye odağı korunur.
+async function refreshConversationList() {
+  const conversations = await getConversations();
+  const container = document.querySelector('#conversations-list');
+
+  if (!container) return;
+
+  const focusedUsername =
+    document.activeElement?.closest?.('.conversation-item')?.dataset.username;
+
+  conversationsCache = conversations;
+  conversationsLoaded = true;
+  renderConversationList();
+
+  if (focusedUsername) {
+    [...container.querySelectorAll('.conversation-item')]
+      .find(item => isSameUsername(item.dataset.username, focusedUsername))
+      ?.focus();
+  }
+}
+
+// Mesajlar sayfası açık kaldığı sürece otomatik yenilemeyi çalıştırır.
+// Aynı anda yalnızca bir zamanlayıcı çalışır.
+function startMessagesPolling() {
+  if (messagesPoller?.isRunning) return;
+
+  pollTickCount = 0;
+
+  messagesPoller = createPoller({
+    intervalMs: MESSAGE_POLL_INTERVAL_MS,
+    isActive: () =>
+      window.location.hash === '#messages' &&
+      Boolean(document.querySelector('#conversations-list')),
+    task: async () => {
+      pollTickCount += 1;
+
+      const jobs = [];
+
+      if (refreshActiveConversation) {
+        jobs.push(refreshActiveConversation());
+      }
+
+      if (pollTickCount % LIST_REFRESH_EVERY_TICKS === 0) {
+        jobs.push(refreshConversationList(), refreshNavBadges());
+      }
+
+      await Promise.allSettled(jobs);
+    }
+  });
+
+  messagesPoller.start();
+}
+
 export async function loadConversations() {
   const container = document.querySelector(
     '#conversations-list'
@@ -365,6 +431,8 @@ export async function loadConversations() {
   );
 
   if (!container) return;
+
+  startMessagesPolling();
 
   // Profilden gelen sohbet isteğini hemen al; hata olsa da geride kalmasın.
   const usernameToOpen = sessionStorage.getItem('openConversationUsername');
@@ -482,9 +550,13 @@ export async function openConversation(username) {
 
   // Mesaj geçmişini yükleme
 
-  async function loadMessages() {
-    messagesContainer.textContent =
-      'Mesajlar yükleniyor...';
+  // silent: otomatik yenileme. "Yükleniyor" yazısı çıkmaz, mesajlar
+  // değişmediyse ekran yeniden çizilmez, hata olursa eski mesajlar kalır.
+  async function loadMessages({ silent = false } = {}) {
+    if (!silent) {
+      messagesContainer.textContent =
+        'Mesajlar yükleniyor...';
+    }
 
     try {
       const page = await getConversation(username);
@@ -493,6 +565,24 @@ export async function openConversation(username) {
         !panel.isConnected ||
         panel.dataset.username !== username
       ) return;
+
+      const signature = Array.isArray(page?.items)
+        ? page.items.map(message => message.id).join(',')
+        : '';
+
+      if (silent && messagesContainer.dataset.signature === signature) {
+        return;
+      }
+
+      messagesContainer.dataset.signature = signature;
+
+      // Kullanıcı en alttaysa yeni mesajla birlikte aşağı kaydır;
+      // yukarıda eski mesajları okuyorsa yerini koru.
+      const previousScrollTop = messagesContainer.scrollTop;
+      const wasAtBottom =
+        messagesContainer.scrollHeight -
+        messagesContainer.scrollTop -
+        messagesContainer.clientHeight < 40;
 
       conversationsCache
         .filter(item => isSameUsername(item.user?.username, username))
@@ -548,11 +638,12 @@ export async function openConversation(username) {
         messagesContainer.appendChild(bubble);
       });
 
-      messagesContainer.scrollTop =
-        messagesContainer.scrollHeight;
+      messagesContainer.scrollTop = !silent || wasAtBottom
+        ? messagesContainer.scrollHeight
+        : previousScrollTop;
 
     } catch (error) {
-      if (!panel.isConnected) return;
+      if (!panel.isConnected || silent) return;
 
       messagesContainer.textContent =
         `Mesajlar yüklenemedi: ${error.message}`;
@@ -602,6 +693,15 @@ export async function openConversation(username) {
       }
     }
   });
+
+  refreshActiveConversation = () => {
+    if (
+      !panel.isConnected ||
+      panel.dataset.username !== username
+    ) return Promise.resolve();
+
+    return loadMessages({ silent: true });
+  };
 
   await loadMessages();
 }

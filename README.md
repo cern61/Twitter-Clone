@@ -189,6 +189,19 @@ dotnet run --project Backend\Backend.csproj
 
 Bağlantı değerlerini Supabase **Session pooler** ayarlarından alın; `<...>` alanlarını gerçek değerlerle değiştirin. Gerçek veritabanı şifresini veya JWT sırrını kaynak koduna, `appsettings.json` dosyasına ya da GitHub'a eklemeyin. Başlatma tamamlandığında terminalde gösterilen `/swagger` adresini açın. API uçları, istek biçimleri ve güvenlik ayrıntıları için [`docs/backend.md`](docs/backend.md) dosyasına bakın.
 
+### Frontend'i Çalıştırma
+
+Gereksinimler: **Node.js 20.19+ veya 22.12+** ve çalışan backend. PowerShell'de depo kök klasöründen:
+
+```powershell
+cd Frontend
+npm install
+Copy-Item .env.example .env.local
+npm run dev
+```
+
+`.env.local` dosyasındaki `VITE_API_BASE_URL` değeri backend adresini gösterir (varsayılan `http://localhost:5080`). Bu dosya `.gitignore` ile dışarıda tutulur; repoya yalnızca `.env.example` eklenir. Başlatma tamamlandığında http://localhost:5173 adresini açın.
+
 ---
 
 ## 🧪 Test
