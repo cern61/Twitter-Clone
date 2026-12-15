@@ -53,7 +53,7 @@ Ayarlar `UseSetting` ile verilir; `Program.cs` `Jwt:Secret` değerini uygulama k
 
 ### Frontend (`Frontend/tests/`)
 
-Servisler gerçek backend'e gitmez; `fetch` taklit edilir (mock), `sessionStorage` ve `FormData` için `happy-dom` kullanılır.
+Servisler gerçek backend'e gitmez; `fetch` taklit edilir (mock), `sessionStorage` ve `FormData` için `happy-dom` kullanılır. Bileşen ve sayfa testleri, render fonksiyonlarının ürettiği HTML'i `happy-dom` ile gerçek bir DOM'a yerleştirip tarayıcıda nasıl görüneceğini kontrol eder.
 
 | Dosya | Kapsam |
 |-------|--------|
@@ -61,6 +61,8 @@ Servisler gerçek backend'e gitmez; `fetch` taklit edilir (mock), `sessionStorag
 | `services/tweetService.test.js` | Tweet atma (kırpma, `parentId`, doğrulama hatası, ağ hatası, girişsiz istek atmama); beğeni `PUT` / geri alma `DELETE`, `204` cevabı, id'nin URL için kodlanması; yanıtlar ve cursor; silme ve `403` |
 | `services/feedService.test.js` | Genel akış (girişsiz, cursor, beklenmeyen format); kişisel akış (girişsiz istek atmama, token, bozuk cursor `400`, ağ hatası) |
 | `services/profileService.test.js` | Profil getirme (kırpma, boş ad, `404`, eksik veri); profil tweetleri; profil güncelleme (boş alanların `null` gönderilmesi, doğrulama hatası); avatar yükleme (girişsiz/dosyasız istek atmama, yalnızca JPEG/PNG/WebP, 4 MB sınırı, `multipart` form verisi); takip `POST` / bırakma `DELETE`, `@` temizleme; takipçi/takip edilen listeleri; öneriler |
+| `components/tweetCardRender.test.js` | Tweet kartının içeriği, profil linkleri, negatif/geçersiz sayıların `0` gösterilmesi, beğeni erişilebilirlik etiketleri, gizli yanıt kutusu ve `0/280` sayacı (`tweetCard.test.js`'teki temel durumları tamamlar). **XSS:** içerik, ad, kullanıcı adı ve avatardaki HTML/`<script>` düz metin olarak görünür; tweet id'si ve ad ile öznitelikten kaçılamaz; profil linki URL için kodlanır; `data:` avatar resim olarak yüklenmez |
+| `pages/profilePage.test.js` | Profil bilgileri ve sayıları, boş bio/konum, kendi profilinde düzenleme / başkasında takip ve mesaj butonu, avatar ve web sitesi linki (`target=_blank`, `rel=noopener noreferrer`). **XSS:** ad, bio ve konumdaki HTML düz metin görünür; avatar alt metni ve düzenleme formu alanlarından kaçılamaz; `javascript:`, `data:`, `vbscript:` adresleri link ya da resim olarak kullanılmaz |
 
 ## Henüz test edilmeyenler
 

@@ -34,3 +34,18 @@ export function lastRequest(fetchMock) {
 export function login(token = 'test-token') {
   sessionStorage.setItem('authToken', token);
 }
+
+// Bir render fonksiyonunun döndürdüğü HTML'i gerçek bir DOM'a yerleştirir;
+// böylece testler sayfanın tarayıcıda nasıl görüneceğine bakabilir.
+export function renderToDom(html) {
+  const container = document.createElement('div');
+  container.innerHTML = html;
+  return container;
+}
+
+// Kod çalıştırmaya çalışan kötü niyetli içerikler (XSS denemeleri)
+export const XSS_PAYLOADS = [
+  '<script>alert(1)</script>',
+  '<img src=x onerror=alert(1)>',
+  '"><svg onload=alert(1)>'
+];
