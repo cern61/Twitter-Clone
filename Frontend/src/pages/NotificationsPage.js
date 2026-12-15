@@ -1,6 +1,7 @@
 import { renderSidebar } from '../components/Sidebar.js';
 import { refreshNavBadges } from '../components/NavBadges.js';
 import { icon } from '../components/icons.js';
+import { showToast } from '../components/Toast.js';
 import { formatRelativeTime } from '../utils/format.js';
 
 export { formatRelativeTime };
@@ -347,7 +348,7 @@ export function initNotificationsPage() {
       refreshNavBadges();
 
     } catch (error) {
-      alert(error.message);
+      showToast(error.message, { type: 'error' });
 
     } finally {
       if (markAllButton.isConnected) {

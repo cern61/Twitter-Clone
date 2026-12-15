@@ -1,5 +1,11 @@
 import { getUnreadNotificationCount } from '../services/notificationService.js';
 import { getUnreadMessageCount } from '../services/messageService.js';
+import { createPoller } from '../utils/poller.js';
+
+// Rozetler her sayfada bu aralıkla yenilenir.
+export const NAV_BADGE_POLL_INTERVAL_MS = 30000;
+
+let navBadgePoller = null;
 
 // Menüdeki bir bağlantıya okunmamış sayısı rozeti koyar (0 ise kaldırır).
 export function setNavBadge(href, count) {
@@ -42,4 +48,27 @@ export async function refreshNavBadges() {
   if (messages.status === 'fulfilled') {
     setNavBadge('#messages', messages.value?.count);
   }
+}
+
+// Menü rozetlerini 30 saniyede bir yeniler (uygulama açılırken bir kez başlatılır).
+// - Giriş yapılmamışsa veya sayfada menü yoksa (giriş/kayıt) istek atmaz.
+// - Mesajlar sayfasında atlanır; orada rozetler zaten 15 sn'de bir yenilenir.
+// - Sekme gizliyken durur, sekmeye dönülünce hemen yenilenir.
+export function startNavBadgePolling() {
+  if (navBadgePoller?.isRunning) return navBadgePoller;
+
+  navBadgePoller = createPoller({
+    intervalMs: NAV_BADGE_POLL_INTERVAL_MS,
+    task: async () => {
+      if (!sessionStorage.getItem('authToken')) return;
+      if (!document.querySelector('.sidebar')) return;
+      if (window.location.hash === '#messages') return;
+
+      await refreshNavBadges();
+    }
+  });
+
+  navBadgePoller.start();
+
+  return navBadgePoller;
 }

@@ -7,6 +7,8 @@ import {
 } from '../services/tweetService.js';
 import { renderReplies } from '../components/TweetList.js';
 import { app, countCharacters } from '../utils/dom.js';
+import { showToast } from '../components/Toast.js';
+import { showConfirm } from '../components/ConfirmDialog.js';
 
 // Paylaş butonunun yanında 2 saniyelik geçici bir bilgi yazısı gösterir.
 function showShareFeedback(button, text, isError = false) {
@@ -88,13 +90,16 @@ export function bindTweetInteractions() {
       const tweetId = card.dataset.tweetId;
 
       if (!tweetId) {
-        alert('Gönderi ID bulunamadı.');
+        showToast('Gönderi ID bulunamadı.', { type: 'error' });
         return;
       }
 
-      const confirmed = confirm(
-        'Bu gönderiyi silmek istediğine emin misin?'
-      );
+      const confirmed = await showConfirm({
+        title: 'Gönderi silinsin mi?',
+        message: 'Bu işlem geri alınamaz.',
+        confirmText: 'Sil',
+        danger: true
+      });
 
       if (!confirmed) return;
 
@@ -102,6 +107,8 @@ export function bindTweetInteractions() {
 
       try {
         await deleteTweet(tweetId);
+
+        showToast('Gönderi silindi.', { type: 'success' });
 
         // Detay sayfasında silinen gönderiden sonra ana sayfaya dön.
         if (card.closest('.tweet-detail-page')) {
@@ -136,7 +143,7 @@ export function bindTweetInteractions() {
         }
 
       } catch (error) {
-        alert(error.message);
+        showToast(error.message, { type: 'error' });
 
       } finally {
         if (button.isConnected) {
@@ -184,7 +191,7 @@ export function bindTweetInteractions() {
       const counter = button.querySelector('.like-count');
 
       if (!tweetId || !counter) {
-        alert('Gönderi bilgileri bulunamadı.');
+        showToast('Gönderi bilgileri bulunamadı.', { type: 'error' });
         return;
       }
 
@@ -219,7 +226,7 @@ export function bindTweetInteractions() {
         );
 
       } catch (error) {
-        alert(error.message);
+        showToast(error.message, { type: 'error' });
 
       } finally {
         if (button.isConnected) {
@@ -352,7 +359,7 @@ export function bindTweetInteractions() {
       }
 
     } catch (error) {
-      alert(error.message);
+      showToast(error.message, { type: 'error' });
 
     } finally {
       if (submitButton.isConnected) {

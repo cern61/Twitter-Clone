@@ -13,6 +13,7 @@ import {
 import { clearSession } from '../services/session.js';
 import { renderTweetList, filterVisibleTweets } from '../components/TweetList.js';
 import { app } from '../utils/dom.js';
+import { showToast } from '../components/Toast.js';
 
 export async function loadProfile(username) {
   const currentHash = window.location.hash;
@@ -80,7 +81,7 @@ export async function loadProfile(username) {
         }
 
       } catch (error) {
-        alert(error.message);
+        showToast(error.message, { type: 'error' });
 
         followButton.textContent = isFollowing
           ? 'Takibi Bırak'

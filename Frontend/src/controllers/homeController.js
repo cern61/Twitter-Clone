@@ -8,6 +8,7 @@ import {
 } from '../services/profileService.js';
 import { renderTweetList, filterVisibleTweets } from '../components/TweetList.js';
 import { app, countCharacters } from '../utils/dom.js';
+import { showToast } from '../components/Toast.js';
 
 let homeFeedCursor = null;
 let isLoadingHomeFeed = false;
@@ -60,7 +61,7 @@ export function bindTweetComposer() {
       await loadHomeFeed();
 
     } catch (error) {
-      alert(error.message);
+      showToast(error.message, { type: 'error' });
     } finally {
       isSubmitting = false;
       updateComposer();
@@ -236,7 +237,7 @@ export async function loadUserSuggestions() {
           card.remove();
 
         } catch (error) {
-          alert(error.message);
+          showToast(error.message, { type: 'error' });
           followButton.disabled = false;
           followButton.textContent = 'Takip Et';
         }
