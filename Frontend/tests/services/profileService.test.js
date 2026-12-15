@@ -52,6 +52,23 @@ describe('profileService', () => {
     expect(lastRequest(fetchMock).url).toBe('http://api.test/api/users/ali_test/tweets?cursor=c1');
   });
 
+  it('getUserTweets giriş yapılmışsa beğeni durumu için token gönderir', async () => {
+    login('abc');
+    const fetchMock = mockFetch(200, { items: [], nextCursor: null });
+
+    await getUserTweets('ali_test');
+
+    expect(lastRequest(fetchMock).options.headers.Authorization).toBe('Bearer abc');
+  });
+
+  it('getUserTweets giriş yoksa token göndermez', async () => {
+    const fetchMock = mockFetch(200, { items: [], nextCursor: null });
+
+    await getUserTweets('ali_test');
+
+    expect(lastRequest(fetchMock).options.headers.Authorization).toBeUndefined();
+  });
+
   describe('updateMyProfile', () => {
     it('giriş yapılmadıysa hata verir', async () => {
       await expect(updateMyProfile({ displayName: 'Ali' })).rejects.toThrow('giriş yapmalısınız');
