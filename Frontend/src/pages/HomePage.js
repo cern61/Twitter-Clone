@@ -47,17 +47,16 @@ export function renderHomePage() {
           />
         </label>
 
-        <section class="panel-card trends">
-          <h2>Gündem</h2>
-
-          <div class="trend-item">
-            <span>Teknoloji · Gündemde</span>
-            <strong>Yapay Zeka</strong>
+        <section class="panel-card trends trends-soon" aria-label="Gündem (çok yakında)">
+          <div class="trends-soon-head">
+            <h2>Gündem</h2>
+            <span class="soon-badge">Çok yakında</span>
           </div>
 
-          <div class="trend-item">
-            <span>Yazılım · Gündemde</span>
-            <strong>JavaScript</strong>
+          <div class="trends-soon-body">
+            ${icon('search')}
+            <strong>Gündem hazırlanıyor</strong>
+            <p>En çok konuşulan konuları ve etiketleri yakında burada görebileceksin.</p>
           </div>
         </section>
 
@@ -66,7 +65,7 @@ export function renderHomePage() {
         </section>
 
         <footer class="panel-footer">
-          <span>© ${new Date().getFullYear()} Mavi</span>
+          <span>© ${new Date().getFullYear()} Twitter Clone</span>
           <span>Yapay Zeka Destekli Yazılım Geliştirme</span>
         </footer>
 

@@ -104,17 +104,13 @@ export function renderProfilePage(profile = {}) {
                 <button type="button" id="edit-profile-button" class="btn btn-outline">
                   Profili Düzenle
                 </button>
+
+                <button type="button" id="logout-button" class="btn btn-danger-outline">
+                  ${icon('logout')}
+                  Çıkış Yap
+                </button>
               `
               : `
-                <button
-                  type="button"
-                  id="follow-user-button"
-                  class="btn ${profile.isFollowing ? 'btn-outline' : 'btn-light'}"
-                  data-following="${Boolean(profile.isFollowing)}"
-                >
-                  ${profile.isFollowing ? 'Takibi Bırak' : 'Takip Et'}
-                </button>
-
                 <button
                   type="button"
                   id="message-user-button"
@@ -124,6 +120,15 @@ export function renderProfilePage(profile = {}) {
                   data-username="${escapeHTML(username)}"
                 >
                   ${icon('mail')}
+                </button>
+
+                <button
+                  type="button"
+                  id="follow-user-button"
+                  class="btn ${profile.isFollowing ? 'btn-outline' : 'btn-light'}"
+                  data-following="${Boolean(profile.isFollowing)}"
+                >
+                  ${profile.isFollowing ? 'Takibi Bırak' : 'Takip Et'}
                 </button>
               `
           }

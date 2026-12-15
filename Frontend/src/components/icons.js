@@ -18,6 +18,7 @@ const PATHS = {
   link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   send: '<path d="M21 3 10 14M21 3l-6.5 18-4.5-7-7-4.5z"/>',
+  logout: '<path d="M9.5 20.5H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h3.5M15.5 16.5 20 12l-4.5-4.5M20 12H9.5"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
 };
 
@@ -25,7 +26,10 @@ export function icon(name, className = 'icon') {
   return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${PATHS[name] ?? ''}</svg>`;
 }
 
-// Uygulamanın özgün logosu: mavi zemin üzerinde dalga biçimli "m".
+// Uygulamanın özgün logosu: arka plansız, keskin köşeli, kalın bir "X" harfi.
+// Renk currentColor'dan gelir: koyu temada beyaz, açık temada siyah.
+export const BRAND_PATHS = '<path d="M3 3h4.5L21 21h-4.5zM16.5 3H21L7.5 21H3z" fill="currentColor"/>';
+
 export function brandMark(className = 'brand-mark') {
-  return `<svg class="${className}" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M8.5 21.5v-7a3.25 3.25 0 0 1 6.5 0v7m0-7a3.25 3.25 0 0 1 6.5 0v7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  return `<svg class="${className}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${BRAND_PATHS}</svg>`;
 }

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  createTweet, deleteTweet, getTweetReplies, likeTweet, unlikeTweet
+  createTweet, deleteTweet, getTweet, getTweetReplies, likeTweet, unlikeTweet
 } from '../../src/services/tweetService.js';
 import { lastRequest, login, mockFetch, mockNetworkError } from '../helpers.js';
 
@@ -143,6 +143,75 @@ describe('tweetService', () => {
       mockFetch(403, undefined);
 
       await expect(deleteTweet('t1')).rejects.toThrow('Gönderi silinemedi. HTTP 403');
+    });
+  });
+
+  describe('getTweet', () => {
+    it('giriş yapılmadıysa istek atmadan hata verir', async () => {
+      const fetchMock = mockFetch(200, {});
+
+      await expect(getTweet('t1')).rejects.toThrow('giriş yapmalısınız');
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('tweet id\'si yoksa istek atmaz', async () => {
+      login();
+      const fetchMock = mockFetch(200, {});
+
+      await expect(getTweet('')).rejects.toThrow("Gönderi ID'si bulunamadı.");
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('token ile GET eder ve gönderiyi döndürür', async () => {
+      login('abc');
+      const fetchMock = mockFetch(200, { id: 't1', content: 'Merhaba', isDeleted: false });
+
+      const tweet = await getTweet('t1');
+
+      const { url, options } = lastRequest(fetchMock);
+      expect(url).toBe('http://api.test/api/tweets/t1');
+      expect(options.method).toBe('GET');
+      expect(options.headers.Authorization).toBe('Bearer abc');
+      expect(tweet).toEqual({ id: 't1', content: 'Merhaba', isDeleted: false });
+    });
+
+    it('tweet id\'sini URL için güvenli hale getirir', async () => {
+      login();
+      const fetchMock = mockFetch(200, { id: 'a/b' });
+
+      await getTweet('a/b');
+
+      expect(lastRequest(fetchMock).url).toBe('http://api.test/api/tweets/a%2Fb');
+    });
+
+    it('gönderi bulunamazsa (404) null döner', async () => {
+      login();
+      mockFetch(404, undefined);
+
+      await expect(getTweet('t1')).resolves.toBeNull();
+    });
+
+    it('401 cevabında oturumu kapatır', async () => {
+      login('expired');
+      mockFetch(401, undefined);
+
+      await expect(getTweet('t1')).rejects.toThrow('Oturumunuzun süresi doldu');
+      expect(sessionStorage.getItem('authToken')).toBeNull();
+      expect(window.location.hash).toBe('#login');
+    });
+
+    it('diğer hatalarda backend mesajını gösterir', async () => {
+      login();
+      mockFetch(500, { title: 'Sunucu hatası' });
+
+      await expect(getTweet('t1')).rejects.toThrow('Sunucu hatası');
+    });
+
+    it('sunucuya ulaşılamazsa anlaşılır hata verir', async () => {
+      login();
+      mockNetworkError();
+
+      await expect(getTweet('t1')).rejects.toThrow('Sunucuya bağlanılamadı.');
     });
   });
 });

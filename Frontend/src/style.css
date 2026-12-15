@@ -257,6 +257,21 @@ img {
   opacity: 0.88;
 }
 
+.btn-danger-outline {
+  border: 1px solid var(--danger);
+  background: transparent;
+  color: var(--danger);
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.btn-danger-outline .icon {
+  width: 18px;
+  height: 18px;
+}
+
 .btn-outline {
   border-color: var(--border-strong);
   background: transparent;
@@ -425,9 +440,9 @@ img {
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
-  color: var(--accent);
+  width: 30px;
+  height: 30px;
+  color: var(--text);
   flex-shrink: 0;
 }
 
@@ -743,6 +758,16 @@ img {
   overflow-wrap: anywhere;
 }
 
+/* Akıştaki gönderi metni detay sayfasına götürür */
+.tweet-card .tweet-content {
+  cursor: pointer;
+}
+
+.tweet-detail-page .tweet-content {
+  cursor: auto;
+  font-size: 17px;
+}
+
 /* Eylem butonları */
 .tweet-actions {
   display: flex;
@@ -788,6 +813,19 @@ img {
 }
 
 .action-reply:hover,
+/* Paylaş sonrası geçici bilgi yazısı */
+.share-feedback {
+  margin-left: -6px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.share-feedback.is-error {
+  color: var(--danger);
+}
+
 .action-share:hover {
   color: var(--accent);
 }
@@ -999,6 +1037,51 @@ img {
   font-size: 15px;
 }
 
+/* Gündem: henüz gelmeyen özellik ("çok yakında" kartı) */
+.trends-soon-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-right: 18px;
+}
+
+.soon-badge {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.trends-soon-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 18px 22px;
+  text-align: center;
+}
+
+.trends-soon-body .icon {
+  width: 28px;
+  height: 28px;
+  color: var(--text-3);
+}
+
+.trends-soon-body strong {
+  font-size: 15px;
+}
+
+.trends-soon-body p {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 /* Önerilen kullanıcılar ("yükleniyor" metni de kart içinde dursun) */
 .suggestions {
   color: var(--text-3);
@@ -1158,7 +1241,6 @@ img {
 .auth-logo .brand-mark {
   width: 52px;
   height: 52px;
-  filter: drop-shadow(0 8px 18px rgba(76, 141, 255, 0.35));
 }
 
 .auth-card h1 {

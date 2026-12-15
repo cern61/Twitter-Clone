@@ -219,3 +219,61 @@ export async function deleteTweet(tweetId) {
 
     return true;
 }
+
+
+// Tek bir gönderiyi getirir. Gönderi yoksa (404) null döner.
+export async function getTweet(tweetId) {
+    const token = sessionStorage.getItem("authToken");
+
+    if (!token) {
+        throw new Error("Gönderiyi görmek için giriş yapmalısınız.");
+    }
+
+    if (!API_BASE_URL) {
+        throw new Error("API adresi tanımlanmamış.");
+    }
+
+    if (!tweetId) {
+        throw new Error("Gönderi ID'si bulunamadı.");
+    }
+
+    let response;
+
+    try {
+        response = await fetch(
+            `${API_BASE_URL.replace(/\/$/, "")}/api/tweets/${encodeURIComponent(tweetId)}`,
+            {
+                method: "GET",
+                headers: {
+                    "Accept": "application/json",
+                    "Authorization": `Bearer ${token}`
+                }
+            }
+        );
+    } catch {
+        throw new Error("Sunucuya bağlanılamadı.");
+    }
+
+    handleUnauthorized(response);
+
+    if (response.status === 404) {
+        return null;
+    }
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+        throw new Error(
+            data?.message ||
+            data?.detail ||
+            data?.title ||
+            `Gönderi alınamadı. HTTP ${response.status}`
+        );
+    }
+
+    if (!data || typeof data !== "object") {
+        throw new Error("API yanıt formatı beklenen yapıda değil.");
+    }
+
+    return data;
+}

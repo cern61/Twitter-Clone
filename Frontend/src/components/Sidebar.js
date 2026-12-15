@@ -46,9 +46,9 @@ export function renderSidebar(activePage = 'home') {
   return `
     <aside class="sidebar">
 
-      <a href="#home" class="brand" aria-label="Mavi ana sayfa">
+      <a href="#home" class="brand" aria-label="Twitter Clone ana sayfa">
         ${brandMark()}
-        <span class="brand-name">Mavi</span>
+        <span class="brand-name">Twitter Clone</span>
       </a>
 
       <nav class="navigation" aria-label="Ana menü">
