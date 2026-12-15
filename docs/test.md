@@ -43,7 +43,7 @@ Ayarlar `UseSetting` ile verilir; `Program.cs` `Jwt:Secret` değerini uygulama k
 | `Endpoints/AuthFlowTests.cs` | Kayıt → token → korumalı uç nokta; giriş (kullanıcı adı/e-posta); tekrarlanan kullanıcı adı/e-posta (büyük/küçük harf duyarsız); şifrenin BCrypt ile saklanması ve yanıtta dönmemesi; yanlış şifre ve olmayan kullanıcı için `401` |
 | `Endpoints/UserEndpointsTests.cs` | Olmayan profil `404`, tokensız profil güncelleme `401` |
 | `Endpoints/ProfileAndFollowEndpointsTests.cs` | Tokensız takip/takipten çıkma; görünen ad, bio, konum uzunlukları; web sitesi ve avatar için yalnızca `http/https` (`javascript:` ve `data:` adresleri reddedilir); birden fazla hatanın birlikte bildirilmesi |
-| `Endpoints/TweetFlowTests.cs` | Tweet atma (içerik kırpma, tam 280 emoji); id ile görüntüleme; genel/kişisel akışta ve profil sayacında görünme; kendi tweetini silme (soft delete), silinen tweetin akışlardan ve profil listesinden çıkması; başkasının tweetini silmeye çalışınca `403`; olmayan veya ikinci kez silinen tweet için `404` |
+| `Endpoints/TweetFlowTests.cs` | Tweet atma (içerik kırpma, tam 280 emoji); id ile görüntüleme; genel/kişisel akışta ve profil sayacında görünme; kendi tweetini silme (soft delete), silinen tweetin akışlardan ve profil listesinden çıkması; başkasının tweetini silmeye çalışınca `403`; olmayan veya ikinci kez silinen tweet için `404`; profil tweetleri ve yanıtlar için bozuk cursor `400` |
 | `Endpoints/EmojiLengthTests.cs` | Görünen ad, bio ve konumda emojilerin tek karakter sayılması: sınırdaki değerler kabul, bir fazlası `400` (kayıt ve profil güncelleme) |
 | `Endpoints/TweetEndpointsTests.cs` | Tokensız, sahte ve süresi dolmuş token; tweet içeriği 1-280 karakter (boşluk, `null`, 281 karakter, 281 emoji); geçersiz id biçimi |
 | `Endpoints/FeedEndpointsTests.cs` | Tokensız kişisel akış; genel ve kişisel akışta bozuk cursor |
@@ -80,6 +80,89 @@ Servisler gerçek backend'e gitmez; `fetch` taklit edilir (mock), `sessionStorag
 | Silinen tweetler akışlarda listeleniyordu (`docs/backend.md`'ye aykırı). | `TweetFlowTests`: tweet atılıp silindikten sonra genel akış kontrol edildi. `ProjectTweets` içindeki `IgnoreQueryFilters()` tüm sorgunun soft delete filtresini kapatıyordu. | `2e611bd`: `TweetPaging.ReadAsync` içine `DeletedAt == null` eklendi. |
 | Profil alanlarında emojiler 2 karakter sayılıyordu. | Doğrulama kodu incelenirken fark edildi; tweet ve mesajda karakterler `EnumerateRunes()` ile sayılırken profilde `string.Length` kullanılıyordu. | `2e611bd`: `EnumerateRunes().Count()` kullanıldı; `EmojiLengthTests` ile doğrulandı. |
 
+## Kod kalitesi raporu (SonarQube)
+
+Ölçüm tarihi: 11 Aralık 2026 · Araçlar: SonarQube Community Build 26.12 (Docker), SonarScanner for .NET 12.1 · Kapsama: coverlet (OpenCover) + Vitest (`@vitest/coverage-v8`, lcov)
+
+Backend (C#) ve frontend (JavaScript, CSS) tek SonarQube projesi olarak tarandı. Taramadan önce 151 backend testi ve 51 frontend testi kapsama raporuyla çalıştırıldı; hepsi geçti. Test dosyaları kod olarak değil test olarak sayıldı (`Backend.Tests/**`, `Frontend/tests/**`).
+
+> **Not:** Bu tarama, Mesajlar ve Bildirimler sayfalarını ekleyen PR #19'dan önce yapıldı. PR #19 ve PR #25 ile `main.js` ve sayfa kodları birkaç dosyaya bölündü. Aynı kural kapsamındaki (beklenmeyen Promise) çağrılar yeni dosyalarda da düzeltildi; aşağıda ikisi ayrı ayrı yazıyor. Yeni sayfalar dahil güncel ölçüm, teslimden önceki son taramayla bu bölüme eklenecek.
+
+### Sonuç
+
+| Ölçüt | Düzeltmeden önce (`main`, `7a00cf6`) | Düzeltmeden sonra |
+|-------|------|------|
+| Quality Gate | Passed | **Passed** |
+| Security | A (0 açık) | **A** (0 açık, 0 security hotspot) |
+| Reliability | **C** (5 bug + 1 güvenilirlik bulgusu) | **A** (0) |
+| Maintainability | A (5 code smell) | **A** (0 code smell, teknik borç 0 dk) |
+| Coverage (genel) | %66,2 | **%66,7** |
+| Satır kapsaması | %63,0 | %63,3 |
+| Duplications | %1,9 | %1,9 |
+| Kod satırı (ncloc) | 4549 | 4534 |
+| Testler | 151 backend + 51 frontend | 153 backend + 51 frontend, hepsi geçti |
+
+Hocanın ön değerlendirmesindeki taramada Reliability C (1 bug) çıkmıştı. Bizim taramada aynı kutu 5 bug ile C çıktı; aradaki fark büyük olasılıkla SonarQube sürümü ve kural setinden kaynaklanıyor. Bulguların hepsi aynı türdendi ve hepsi düzeltildi.
+
+### Bulunan ve düzeltilen bulgular
+
+| Bulgu | Kural | Yer | Düzeltme |
+|-------|-------|-----|----------|
+| Beklenmeyen Promise (taramada 5 adet, Bug) | `javascript:S9383` | Taramada `Frontend/src/main.js`. PR #19 ve #25'ten sonra aynı türde 20 çağrı: `router.js`, `controllers/` (home, messages, profile, tweetDetail), `pages/NotificationsPage.js`, `components/messages/UserSearch.js`, `utils/poller.js` | Bu fonksiyonlar hatalarını kendi içinde yakalıyor (try/catch, ortak `paginatedList` ya da `Promise.allSettled`). Çağrılar `void` ile "bilerek beklenmiyor" olarak işaretlendi; davranış değişmedi. |
+| `app.Run()` yerine `await app.RunAsync()` | `csharpsquid:S6966` | `Backend/Program.cs` | `await app.RunAsync()` kullanıldı. |
+| Sabit dizi argümanı (4 adet, Code smell) | `CA1861` | `AvatarAndSuggestionTests.cs`, `SocialFlowPostgresTests.cs` | Beklenen değerler yerel değişkene alındı. |
+
+Ön değerlendirmede okunabilirlik için belirtilen noktalar da düzeltildi (SonarQube bunları bulgu olarak göstermiyordu):
+
+- `InvalidCursor()` dört uç nokta dosyasında ayrı ayrı tanımlıydı; tek kopya olarak `ApiHelpers.InvalidCursor()` içine taşındı.
+- Neredeyse aynı olan `GetFollowersAsync` ve `GetFollowingAsync` ortak `GetFollowListAsync` yardımcısını kullanıyor.
+- `AppDbContext.OnModelCreating` girintisi Ceren tarafından PR #20'de düzeltildi.
+
+### Kapsama dağılımı (son tarama)
+
+| Bölüm | Kapsama | Satır kapsaması |
+|-------|---------|-----------------|
+| `Backend` (tamamı) | %91,5 | %94,5 |
+| `Frontend/src/services` | %76,5 | %84,0 |
+| `Frontend/src/main.js`, `pages`, `components` | %0 | %0 |
+| **Proje geneli** | **%66,7** | **%63,3** |
+
+Genel kapsamayı düşüren tek bölüm arayüz kodu: `main.js` tek başına kapsanacak 1816 satırın 534'ünü oluşturuyor ve otomatik testi yok. PR #19 ile arayüz kodu bölündü ve bileşen, sayfa ve servis testleri eklendi; bu tablo o tarihten önceki durumu gösteriyor. Arayüz için manuel test senaryoları "Henüz test edilmeyenler" bölümünde.
+
+### Kalanlar
+
+- Kod tekrarı %1,9 (4 blok, 104 satır): `main.js` ve `profileService.js` içinde benzer yükleme blokları. Quality Gate eşiğinin (%3) altında; puanı etkilemiyor.
+- Açık bulgu yok (0 bug, 0 güvenlik açığı, 0 code smell, 0 security hotspot).
+
+### Taramayı tekrarlama
+
+Docker ve .NET 8 SDK olan bir makinede (ör. Codespace), depo kök klasöründen:
+
+```bash
+docker run -d --name sonarqube -p 9000:9000 sonarqube:community
+# http://localhost:9000 → admin / admin ile gir, şifreyi değiştir,
+# My Account > Security bölümünden "Global Analysis Token" üret:
+export SONAR_TOKEN=buraya_token
+dotnet tool install --global dotnet-sonarscanner
+
+(cd Frontend && npm ci && npm run test:coverage)
+
+dotnet sonarscanner begin /k:"mavi-twitter" /d:sonar.host.url="http://localhost:9000" /d:sonar.token="$SONAR_TOKEN" \
+  /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
+  /d:sonar.javascript.lcov.reportPaths="Frontend/coverage/lcov.info" \
+  /d:sonar.exclusions="**/node_modules/**,**/bin/**,**/obj/**,Frontend/coverage/**,Frontend/dist/**,TestResults/**" \
+  /d:sonar.coverage.exclusions="Backend.Tests/**,Frontend/tests/**,**/*.config.js" \
+  /d:sonar.test.inclusions="Backend.Tests/**,Frontend/tests/**"
+dotnet build Backend.Tests/Backend.Tests.csproj -c Release
+dotnet test Backend.Tests/Backend.Tests.csproj -c Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults \
+  -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+```
+
+Sonuçlar `http://localhost:9000/dashboard?id=mavi-twitter` adresinde görünür.
+
 ## Yapay zeka kullanımı
 
 Testlerin taslakları Claude ile hazırlandı. Her test dosyası incelendi, Codespace'te `dotnet test` / `npm test` ile çalıştırıldı ve GitHub'a pull request ile gönderildi. Örneğin ilk denemede `Jwt:Secret` hatasıyla açılmayan uç nokta testleri, ayarların `ConfigureAppConfiguration` yerine `UseSetting` ile verilmesiyle düzeltildi.
+
+SonarQube taraması, bulguların düzeltilmesi ve yukarıdaki kod kalitesi raporu Claude ile hazırlandı. Değişikliklerden sonra tüm backend ve frontend testleri yeniden çalıştırıldı ve SonarQube taraması tekrarlandı; ilgili commit mesajlarında `Co-Authored-By: Claude` satırı bulunur.
