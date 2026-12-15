@@ -160,20 +160,6 @@ Frontend, herhangi bir framework kullanılmadan **Vanilla JavaScript (ES Modules
 - **Otomatik yenileme:** açık sohbet, sohbet listesi ve menü rozetleri sayfa yenilenmeden güncellenir.
 - **Planlananlar:** arama kutusu henüz çalışmaz (backend'de arama ucu yok); gündem kartı "Çok yakında" olarak gösterilir.
 
-### 📸 Ekran Görüntüleri
-
-Kurulum yapmadan uygulamayı görmek isteyenler için kısa bir tanıtım:
-
-<img src="images/demo.gif" alt="Uygulama tanıtımı" width="800">
-
-| Giriş | Ana sayfa |
-|-------|-----------|
-| <img src="images/login.png" alt="Giriş ekranı" width="400"> | <img src="images/home.png" alt="Ana sayfa" width="400"> |
-| **Profil** | **Mesajlar** |
-| <img src="images/profile.png" alt="Profil sayfası" width="400"> | <img src="images/messages.png" alt="Mesajlar sayfası" width="400"> |
-| **Bildirimler** | |
-| <img src="images/notifications.png" alt="Bildirimler sayfası" width="400"> | |
-
 ### 📁 Klasör Yapısı
 
 ```text
