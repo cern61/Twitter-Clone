@@ -27,7 +27,7 @@ kişiselleştirilmiş bir zaman tünelinde içerik görebildiği bir Twitter klo
 
 | Katman | Teknoloji |
 |--------|-----------|
-| Ön yüz (Frontend) | JavaScript |
+| Ön yüz (Frontend) | Vanilla JavaScript (ES Modules), HTML, CSS — Vite |
 | Arka yüz (Backend) | C# / ASP.NET Core 8 Minimal API |
 | Veritabanı | Supabase PostgreSQL |
 | ORM / PostgreSQL sürücüsü | EF Core / Npgsql |
@@ -146,6 +146,109 @@ bildirim listesi `notifications(recipient_id, created_at, id)`, okunmamış bild
 
 ---
 
+## 💻 Frontend
+
+Frontend, herhangi bir framework kullanılmadan **Vanilla JavaScript (ES Modules), HTML ve CSS** ile yazılmıştır. Geliştirme sunucusu ve derleme için **Vite** kullanılır. Tüm veriler backend API'sinden gelir; sayfalar tarayıcıda hash tabanlı bir router ile değişir.
+
+### ✨ Özellikler
+
+- **Hesap:** kayıt, giriş ve çıkış; oturum süresi dolunca (sunucu `401` döndürünce) otomatik olarak çıkış yapılıp giriş ekranına dönülür.
+- **Gönderiler:** 280 karakterlik gönderi paylaşma (emoji tek karakter sayılır), beğeni, yanıt ve kendi gönderisini silme.
+- **Paylaşma ve detay:** paylaş butonu gönderi bağlantısını panoya kopyalar (dokunmatik cihazlarda paylaşım menüsü açılır); gönderi metnine tıklayınca gönderi detay sayfası açılır.
+- **Profil:** profil görüntüleme ve düzenleme, avatar yükleme (JPEG/PNG/WebP, en fazla 4 MB), takipçi / takip edilen listeleri, takip etme ve önerilen kullanıcılar.
+- **Mesajlar ve bildirimler:** özel mesajlaşma (1-1000 karakter), beğeni / yanıt / takip bildirimleri; menüde okunmamış mesaj ve bildirim sayısı rozetleri.
+- **Otomatik yenileme:** açık sohbet, sohbet listesi ve menü rozetleri sayfa yenilenmeden güncellenir.
+- **Planlananlar:** arama kutusu henüz çalışmaz (backend'de arama ucu yok); gündem kartı "Çok yakında" olarak gösterilir.
+
+### 📸 Ekran Görüntüleri
+
+Kurulum yapmadan uygulamayı görmek isteyenler için kısa bir tanıtım:
+
+<img src="images/demo.gif" alt="Uygulama tanıtımı" width="800">
+
+| Giriş | Ana sayfa |
+|-------|-----------|
+| <img src="images/login.png" alt="Giriş ekranı" width="400"> | <img src="images/home.png" alt="Ana sayfa" width="400"> |
+| **Profil** | **Mesajlar** |
+| <img src="images/profile.png" alt="Profil sayfası" width="400"> | <img src="images/messages.png" alt="Mesajlar sayfası" width="400"> |
+| **Bildirimler** | |
+| <img src="images/notifications.png" alt="Bildirimler sayfası" width="400"> | |
+
+### 📁 Klasör Yapısı
+
+```text
+Frontend/
+├── src/
+│   ├── main.js          # Giriş noktası: stil, ortak dinleyiciler, rozet yenileme ve router'ı başlatır
+│   ├── router.js        # Hash tabanlı rotalar ve giriş kontrolü (requireAuth, isLoggedIn)
+│   ├── controllers/     # Sayfa olaylarını yönetir: giriş/kayıt, ana sayfa, profil, gönderi detayı, gönderi butonları
+│   ├── pages/           # Sayfaların HTML'ini üretir: giriş, kayıt, ana sayfa, profil, gönderi detayı, mesajlar, bildirimler
+│   ├── components/      # Tekrar kullanılan parçalar: menü, gönderi kartı ve listesi, gönderi kutusu, rozetler, toast, onay penceresi, ikonlar
+│   ├── services/        # Backend API çağrıları (auth, akış, profil, gönderi, mesaj, bildirim) ve oturum
+│   │   └── apiClient.js # Tüm isteklerin geçtiği ortak fonksiyon: token, hata mesajları, 401'de çıkış
+│   ├── utils/           # Yardımcılar: tarih biçimleme, HTML kaçışlama, güvenli bağlantı kontrolü, DOM yardımcıları
+│   │   └── poller.js    # Otomatik yenileme zamanlayıcısı
+│   └── style.css        # Tüm arayüz stilleri (koyu/açık tema değişkenleri)
+├── tests/               # Vitest testleri: services/, components/, pages/, utils/
+├── .env.example         # Örnek ortam değişkeni (VITE_API_BASE_URL)
+└── index.html
+```
+
+### 🧭 Sayfalar ve Rotalar
+
+| Rota | Sayfa | Giriş gerekir mi |
+|------|-------|------------------|
+| `#login` | Giriş | Hayır |
+| `#register` | Kayıt | Hayır |
+| `#home` | Ana sayfa (akış, gönderi paylaşma, önerilen kullanıcılar) | Evet |
+| `#profile/{kullanıcı}` | Profil (`#profile` tek başına kendi profilini açar) | Evet |
+| `#tweet/{id}` | Gönderi detayı ve yanıtları | Evet |
+| `#messages` | Mesajlar | Evet |
+| `#notifications` | Bildirimler | Evet |
+
+Tanımsız bir adres, giriş yapılmışsa `#home`'a, yapılmamışsa `#login`'e yönlendirilir.
+
+### 🏗 Mimari
+
+- **Router:** adres çubuğundaki `#` kısmına göre sayfa seçilir; giriş gerektiren sayfalar `requireAuth()` ile korunur.
+- **Katmanlar:** `pages` HTML üretir → `controllers` olayları yönetir → `services` API çağrılarını yapar.
+- **Tek API istemcisi:** tüm istekler `apiClient.js` içindeki `apiRequest` üzerinden geçer; token eklenir, backend hata mesajları tek yerde ayrıştırılır, `401` cevabında oturum kapatılır.
+- **Event delegation:** beğeni, yanıt, paylaş ve silme butonları her kart için ayrı değil, uygulama kökündeki tek bir dinleyiciyle yönetilir.
+- **XSS koruması:** kullanıcı verileri `escapeHTML` veya `textContent` ile basılır; avatar ve web sitesi bağlantılarında yalnızca `http`/`https` adreslerine izin verilir.
+- **Otomatik yenileme:** açık sohbet 5 sn, sohbet listesi 15 sn, menü rozetleri 30 sn'de bir yenilenir; sekme gizliyken durur, sayfadan çıkınca kapanır.
+- **Bildirim ve onay:** `alert()` / `confirm()` yerine toast mesajları ve klavyeyle kullanılabilen, erişilebilir bir onay penceresi kullanılır.
+
+### 🧪 Kalite
+
+- **ESLint** ile kod kalitesi kontrol edilir.
+- **Vitest** ile 17 test dosyasında 163 test bulunur; testler gerçek backend'e gitmez, `fetch` taklit edilir.
+- Lint, testler ve üretim derlemesi **GitHub Actions** CI hattında otomatik çalışır.
+
+```powershell
+npm run lint    # ESLint
+npm test        # Vitest
+npm run build   # Üretim derlemesi (dist/)
+```
+
+### ▶️ Frontend'i Çalıştırma
+
+> **Not:** Frontend tek başına çalışmaz; önce backend'in [Backend'i Çalıştırma](#backendi-çalıştırma) adımlarıyla başlatılması gerekir. Sıra: **1)** veritabanı şeması → **2)** backend → **3)** frontend.
+
+Gereksinimler: **Node.js 20.19+ veya 22.12+** ve çalışan backend. PowerShell'de depo kök klasöründen:
+
+```powershell
+cd Frontend
+npm install
+Copy-Item .env.example .env.local
+npm run dev
+```
+
+`.env.local` dosyasındaki `VITE_API_BASE_URL` değeri backend adresini gösterir (varsayılan `http://localhost:5080`). Bu dosya `.gitignore` ile dışarıda tutulur; repoya yalnızca `.env.example` eklenir. Başlatma tamamlandığında http://localhost:5173 adresini açın.
+
+**Sık karşılaşılan sorun:** Uygulama "Backend API adresi tanımlanmamış." hatası veriyorsa `Frontend/.env.local` dosyası eksiktir; `.env.example` dosyasını `.env.local` olarak kopyalayıp geliştirme sunucusunu yeniden başlatın.
+
+---
+
 ## 🚀 Backend
 
 Backend, ASP.NET Core 8 Minimal API ile modüler bir klasör yapısında geliştirilmiştir:
@@ -189,19 +292,6 @@ dotnet run --project Backend\Backend.csproj
 
 Bağlantı değerlerini Supabase **Session pooler** ayarlarından alın; `<...>` alanlarını gerçek değerlerle değiştirin. Gerçek veritabanı şifresini veya JWT sırrını kaynak koduna, `appsettings.json` dosyasına ya da GitHub'a eklemeyin. Başlatma tamamlandığında terminalde gösterilen `/swagger` adresini açın. API uçları, istek biçimleri ve güvenlik ayrıntıları için [`docs/backend.md`](docs/backend.md) dosyasına bakın.
 
-### Frontend'i Çalıştırma
-
-Gereksinimler: **Node.js 20.19+ veya 22.12+** ve çalışan backend. PowerShell'de depo kök klasöründen:
-
-```powershell
-cd Frontend
-npm install
-Copy-Item .env.example .env.local
-npm run dev
-```
-
-`.env.local` dosyasındaki `VITE_API_BASE_URL` değeri backend adresini gösterir (varsayılan `http://localhost:5080`). Bu dosya `.gitignore` ile dışarıda tutulur; repoya yalnızca `.env.example` eklenir. Başlatma tamamlandığında http://localhost:5173 adresini açın.
-
 ---
 
 ## 🧪 Test
@@ -222,7 +312,7 @@ cd Frontend && npm ci && npm test  # frontend
 | Girdi doğrulama | Tweet (1-280), mesaj (1-1000), profil alanları ve URL'ler; emojiler tek karakter sayılır |
 | Kayıt ve giriş akışı | Başarılı kayıt/giriş, tekrarlanan kullanıcı adı/e-posta, BCrypt ile saklanan şifre |
 | Sosyal akışlar (PostgreSQL) | Takip, beğeni, yanıt, bildirimler ve mesajlaşma; bildirimlerin oluşması ve okundu işaretlenmesi |
-| Frontend servisleri (Vitest) | API isteklerinin adresi, gövdesi ve token'ı; hata mesajları; avatar dosya türü/boyut kontrolleri |
+| Frontend (Vitest) | Servisler ve `apiClient`: istek adresi, gövdesi, token'ı, query, `401`'de çıkış, hata mesajları, avatar dosya türü/boyut kontrolleri; bileşenler: gönderi kartı, menü, toast, onay penceresi, rozet yenileme; sayfalar: bildirimler, çıkış butonu; otomatik yenileme zamanlayıcısı |
 | Hatalı istekler | Bozuk cursor `400`, geçersiz id biçimi `404` döner; sunucu çökmez |
 
 Test dosyaları, kapsanan senaryolar ve bilinen eksikler için [`docs/test.md`](docs/test.md) dosyasına bakın.
