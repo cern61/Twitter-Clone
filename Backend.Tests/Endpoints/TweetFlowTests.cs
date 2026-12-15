@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Backend.Contracts;
 
 namespace Backend.Tests.Endpoints;
@@ -251,5 +252,37 @@ public class TweetFlowTests
 
         Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, second.StatusCode);
+    }
+
+    // ---- Bozuk cursor (kayıtlı kullanıcı / var olan tweet ile) ----
+
+    [Fact]
+    public async Task ProfileTweets_InvalidCursor_ReturnsValidationError()
+    {
+        using var factory = new AuthTestFactory();
+        using var client = await RegisterAndLoginAsync(factory, "ali_test");
+
+        var response = await client.GetAsync("/api/users/ali_test/tweets?cursor=bozuk-cursor!!");
+
+        await AssertCursorValidationErrorAsync(response);
+    }
+
+    [Fact]
+    public async Task Replies_InvalidCursor_ReturnsValidationError()
+    {
+        using var factory = new AuthTestFactory();
+        using var client = await RegisterAndLoginAsync(factory, "ali_test");
+        var tweet = await PostTweetAsync(client, "Yanıtları listelenecek tweet");
+
+        var response = await client.GetAsync($"/api/tweets/{tweet.Id}/replies?cursor=bozuk-cursor!!");
+
+        await AssertCursorValidationErrorAsync(response);
+    }
+
+    private static async Task AssertCursorValidationErrorAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.True(body.RootElement.GetProperty("errors").TryGetProperty("cursor", out _));
     }
 }
