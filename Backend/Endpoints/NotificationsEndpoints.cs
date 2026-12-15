@@ -58,15 +58,8 @@ public static class NotificationEndpoints
             .Take(TweetPaging.PageSize + 1)
             .ToListAsync(cancellationToken);
 
-        var hasMore = items.Count > TweetPaging.PageSize;
-        if (hasMore)
-        {
-            items.RemoveAt(TweetPaging.PageSize);
-        }
-        var nextCursor = hasMore && items.Count > 0
-            ? ApiHelpers.EncodeCursor(new TweetCursor(items[^1].CreatedAt, items[^1].Id))
-            : null;
-        return Results.Ok(new PageResponse<NotificationResponse>(items, nextCursor));
+        return Results.Ok(TweetPaging.ToPage(
+            items, notification => new TweetCursor(notification.CreatedAt, notification.Id)));
     }
 
     private static async Task<IResult> GetUnreadCountAsync(

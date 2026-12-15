@@ -54,30 +54,22 @@ public static partial class AuthEndpoints
         {
             return Results.ValidationProblem(errors);
         }
-var usernameExists = await db.Users.AnyAsync(
-    u => u.Username == username,
-    cancellationToken);
 
-if (usernameExists)
-{
-    return Results.ValidationProblem(
-        new Dictionary<string, string[]>
+        if (await db.Users.AnyAsync(candidate => candidate.Username == username, cancellationToken))
         {
-            ["username"] = ["Bu kullanıcı adı zaten kullanılıyor."]
-        });
-}
-var emailExists = await db.Users.AnyAsync(
-    u => u.Email == email,
-    cancellationToken);
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["username"] = ["Bu kullanıcı adı zaten kullanılıyor."]
+            });
+        }
+        if (await db.Users.AnyAsync(candidate => candidate.Email == email, cancellationToken))
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["email"] = ["Bu e-posta adresi zaten kullanılıyor."]
+            });
+        }
 
-if (emailExists)
-{
-    return Results.ValidationProblem(
-        new Dictionary<string, string[]>
-        {
-            ["email"] = ["Bu e-posta adresi zaten kullanılıyor."]
-        });
-}
         var user = new User
         {
             Username = username!,

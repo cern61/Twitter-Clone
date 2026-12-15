@@ -13,13 +13,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
-{
-    var isPostgreSql = Database.IsNpgsql();
-
-    if (isPostgreSql)
     {
-        modelBuilder.HasDefaultSchema("public");
-    }
+        var isPostgreSql = Database.IsNpgsql();
+
+        if (isPostgreSql)
+        {
+            modelBuilder.HasDefaultSchema("public");
+        }
         modelBuilder.Entity<User>(entity =>
         {
             entity.HasKey(user => user.Id);

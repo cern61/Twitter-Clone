@@ -35,7 +35,7 @@ kişiselleştirilmiş bir zaman tünelinde içerik görebildiği bir Twitter klo
 | Test | xUnit, ASP.NET Core WebApplicationFactory, SQLite (bellek içi), Testcontainers (PostgreSQL), Vitest (frontend) |
 | Kod kalitesi | SonarQube |
 | Versiyon kontrol | Git & GitHub |
-| Mimari| Asp.Net |
+| Mimari | Katmanlı istemci-sunucu: Vanilla JS SPA (pages → controllers → services) + ASP.NET Core 8 Minimal API (Endpoints → Services → EF Core `DbContext`) + PostgreSQL |
 
 ---
 
@@ -256,7 +256,7 @@ Backend/
 | Modül | Görev |
 |-------|------------|
 | Authentication | Kayıt/giriş, BCrypt parola hash'leme ve JWT üretimi |
-| Users | Profil görüntüleme/güncelleme, tweet listesi ve takip ilişkileri |
+| Users | Profil görüntüleme/güncelleme, avatar yükleme (Supabase Storage), tweet listesi, takip ilişkileri ve kullanıcı önerileri |
 | Tweets | Tweet/yanıt oluşturma, görüntüleme ve sahibinin soft delete işlemi |
 | Feed | Genel akış ve takip edilen kullanıcıların akışı |
 | Likes | Tweet beğenme ve beğeniyi kaldırma |
@@ -273,6 +273,8 @@ Gereksinimler: **.NET 8 SDK**, Supabase PostgreSQL bağlantısı ve önceden uyg
 dotnet restore Backend\Backend.csproj
 dotnet user-secrets --project Backend\Backend.csproj set "ConnectionStrings:Default" "Host=<session-pooler-host>;Port=5432;Database=postgres;Username=postgres.<project-ref>;Password=<database-password>;SSL Mode=Require;Trust Server Certificate=true;Maximum Pool Size=3"
 dotnet user-secrets --project Backend\Backend.csproj set "Jwt:Secret" "<en-az-32-bayt-uzunlugunda-rastgele-bir-sir>"
+dotnet user-secrets --project Backend\Backend.csproj set "Supabase:Url" "https://<project-ref>.supabase.co"
+dotnet user-secrets --project Backend\Backend.csproj set "Supabase:SecretKey" "<supabase-secret-key>"
 dotnet run --project Backend\Backend.csproj
 ```
 

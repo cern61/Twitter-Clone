@@ -1,4 +1,3 @@
-using System.Text;
 using Backend.Contracts;
 using Backend.Data;
 using Backend.Models;
