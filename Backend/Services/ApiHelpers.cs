@@ -50,6 +50,13 @@ public static class ApiHelpers
             viewerId.HasValue && db.Likes.Any(like => like.TweetId == tweet.Id && like.UserId == viewerId.Value)));
     }
 
+    /// <summary>Bozuk veya çözülemeyen cursor için ortak 400 (ValidationProblem) yanıtı.</summary>
+    public static IResult InvalidCursor() =>
+        Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["cursor"] = ["Cursor biçimi geçersiz."]
+        });
+
     public static string EncodeCursor(TweetCursor cursor)
     {
         var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(cursor));

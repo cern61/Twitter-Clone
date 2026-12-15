@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Backend.Contracts;
 using Backend.Data;
 using Backend.Models;
@@ -290,7 +291,7 @@ public static class UserEndpoints
         var parsedCursor = cursor is null ? null : ApiHelpers.DecodeCursor(cursor);
         if (cursor is not null && parsedCursor is null)
         {
-            return InvalidCursor();
+            return ApiHelpers.InvalidCursor();
         }
 
         var query = TweetPaging.BeforeCursor(db.Tweets.Where(tweet => tweet.UserId == user.Id), parsedCursor);
@@ -302,8 +303,18 @@ public static class UserEndpoints
 
 
 
-    private static async Task<IResult> GetFollowersAsync(
-        string username, AppDbContext db, CancellationToken cancellationToken)
+    private static Task<IResult> GetFollowersAsync(
+        string username, AppDbContext db, CancellationToken cancellationToken) =>
+        GetFollowListAsync(username, db, followers: true, cancellationToken);
+
+    private static Task<IResult> GetFollowingAsync(
+        string username, AppDbContext db, CancellationToken cancellationToken) =>
+        GetFollowListAsync(username, db, followers: false, cancellationToken);
+
+    // followers: true  → kullanıcıyı takip edenler
+    // followers: false → kullanıcının takip ettikleri
+    private static async Task<IResult> GetFollowListAsync(
+        string username, AppDbContext db, bool followers, CancellationToken cancellationToken)
     {
         var user = await db.Users.SingleOrDefaultAsync(candidate => candidate.Username == username, cancellationToken);
         if (user is null)
@@ -311,33 +322,22 @@ public static class UserEndpoints
             return Results.NotFound();
         }
 
-        var followers = await db.Follows
-            .Where(follow => follow.FollowingId == user.Id)
+        var follows = followers
+            ? db.Follows.Where(follow => follow.FollowingId == user.Id)
+            : db.Follows.Where(follow => follow.FollowerId == user.Id);
+        Expression<Func<Follow, Guid>> otherUserId = followers
+            ? follow => follow.FollowerId
+            : follow => follow.FollowingId;
+
+        var users = await follows
             .OrderBy(follow => follow.CreatedAt)
-            .Join(db.Users, follow => follow.FollowerId, follower => follower.Id,
-                (_, follower) => new UserSummary(follower.Id, follower.Username, follower.DisplayName, follower.AvatarUrl))
+            .Join(db.Users,
+                otherUserId,
+                other => other.Id,
+                (_, other) => new UserSummary(other.Id, other.Username, other.DisplayName, other.AvatarUrl))
             .Take(100)
             .ToListAsync(cancellationToken);
-        return Results.Ok(followers);
-    }
-
-    private static async Task<IResult> GetFollowingAsync(
-        string username, AppDbContext db, CancellationToken cancellationToken)
-    {
-        var user = await db.Users.SingleOrDefaultAsync(candidate => candidate.Username == username, cancellationToken);
-        if (user is null)
-        {
-            return Results.NotFound();
-        }
-
-        var following = await db.Follows
-            .Where(follow => follow.FollowerId == user.Id)
-            .OrderBy(follow => follow.CreatedAt)
-            .Join(db.Users, follow => follow.FollowingId, followed => followed.Id,
-                (_, followed) => new UserSummary(followed.Id, followed.Username, followed.DisplayName, followed.AvatarUrl))
-            .Take(100)
-            .ToListAsync(cancellationToken);
-        return Results.Ok(following);
+        return Results.Ok(users);
     }
 
     private static async Task<IResult> FollowAsync(
@@ -414,9 +414,4 @@ public static class UserEndpoints
         }
     }
 
-    private static IResult InvalidCursor() =>
-        Results.ValidationProblem(new Dictionary<string, string[]>
-        {
-            ["cursor"] = ["Cursor biçimi geçersiz."]
-        });
 }

@@ -110,7 +110,7 @@ public static class TweetEndpoints
         var parsedCursor = cursor is null ? null : ApiHelpers.DecodeCursor(cursor);
         if (cursor is not null && parsedCursor is null)
         {
-            return InvalidCursor();
+            return ApiHelpers.InvalidCursor();
         }
 
         var query = TweetPaging.BeforeCursor(db.Tweets.Where(tweet => tweet.ParentId == id), parsedCursor);
@@ -165,9 +165,4 @@ public static class TweetEndpoints
         return Results.NoContent();
     }
 
-    private static IResult InvalidCursor() =>
-        Results.ValidationProblem(new Dictionary<string, string[]>
-        {
-            ["cursor"] = ["Cursor biçimi geçersiz."]
-        });
 }
