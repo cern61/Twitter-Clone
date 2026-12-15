@@ -1,0 +1,29 @@
+# Mavi Twitter — ortak kod biçimi
+# Visual Studio, VS Code (C# Dev Kit / EditorConfig eklentisi) ve `dotnet format` bu dosyayı okur.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+trim_trailing_whitespace = true
+
+# Backend (C#)
+[*.cs]
+indent_style = space
+indent_size = 4
+csharp_new_line_before_open_brace = all
+csharp_space_after_comma = true
+dotnet_sort_system_directives_first = true
+
+# Proje ve yapılandırma dosyaları
+[*.{csproj,props,targets,json,yml,yaml}]
+indent_style = space
+indent_size = 2
+
+# Frontend (JS / CSS / HTML)
+[*.{js,mjs,css,html}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false

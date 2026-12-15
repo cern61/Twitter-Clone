@@ -10,10 +10,12 @@ PowerShell'de depo kök klasöründeyken:
 dotnet restore Backend\Backend.csproj
 dotnet user-secrets --project Backend\Backend.csproj set "ConnectionStrings:Default" "Host=<session-pooler-host>;Port=5432;Database=postgres;Username=postgres.<project-ref>;Password=<database-password>;SSL Mode=Require;Trust Server Certificate=true;Maximum Pool Size=3"
 dotnet user-secrets --project Backend\Backend.csproj set "Jwt:Secret" "<at-least-32-random-bytes>"
+dotnet user-secrets --project Backend\Backend.csproj set "Supabase:Url" "https://<project-ref>.supabase.co"
+dotnet user-secrets --project Backend\Backend.csproj set "Supabase:SecretKey" "<supabase-secret-key>"
 dotnet run --project Backend\Backend.csproj
 ```
 
-Bağlantı dizesinde Supabase **Session pooler** bilgilerini kullanın. Gerçek veritabanı şifresini veya JWT sırrını repoya, `appsettings.json` dosyasına ya da yapay zeka sohbetlerine koymayın. JWT sırrı en az 32 bayt olmalı ve tahmin edilmesi zor seçilmelidir. Değerler `user-secrets` ile yerel makinede saklanır.
+Bağlantı dizesinde Supabase **Session pooler** bilgilerini kullanın. `Supabase:Url` ve `Supabase:SecretKey` yalnızca avatar yükleme (`POST /api/users/me/avatar`) için gerekir; Supabase Storage'da herkese açık (public) `avatars` adlı bir bucket bulunmalıdır. Bu iki değer tanımlı değilse uygulama yine açılır, ancak avatar yükleme isteği `500` döner. Gerçek veritabanı şifresini veya JWT sırrını repoya, `appsettings.json` dosyasına ya da yapay zeka sohbetlerine koymayın. JWT sırrı en az 32 bayt olmalı ve tahmin edilmesi zor seçilmelidir. Değerler `user-secrets` ile yerel makinede saklanır.
 
 Geliştirme ortamında Swagger UI `/swagger` adresindedir; `/health` veritabanına bağlanmadan API durumunu döndürür. Frontend için yerel CORS izinleri `localhost:3000` ve `localhost:5173`'tür. Dağıtımda `Cors:AllowedOrigins` yapılandırma dizisini gerçek frontend adresleriyle ayarlayın.
 
@@ -24,7 +26,9 @@ Geliştirme ortamında Swagger UI `/swagger` adresindedir; `/health` veritabanı
 | `POST` | `/api/auth/register` | Hayır | Kullanıcı oluşturur ve JWT verir |
 | `POST` | `/api/auth/login` | Hayır | Kullanıcı adı/e-posta ve şifreyle giriş |
 | `GET` | `/api/users/{username}` | Hayır | Profil ve sayaçlar |
+| `GET` | `/api/users/suggestions` | Evet | Takip edilmeyen en fazla 5 kullanıcı önerisi (kullanıcı adına göre sıralı) |
 | `PUT` | `/api/users/me` | Evet | Görünen ad ve profil alanlarını günceller |
+| `POST` | `/api/users/me/avatar` | Evet | Profil fotoğrafı yükler (`multipart/form-data`, alan adı `file`); güncel profili döndürür |
 | `GET` | `/api/users/{username}/tweets` | Hayır | Profil tweetleri ve yanıtları |
 | `GET` | `/api/users/{username}/followers` | Hayır | En fazla 100 takipçi |
 | `GET` | `/api/users/{username}/following` | Hayır | En fazla 100 takip edilen |
@@ -36,8 +40,16 @@ Geliştirme ortamında Swagger UI `/swagger` adresindedir; `/health` veritabanı
 | `PUT` / `DELETE` | `/api/tweets/{id}/like` | Evet | Beğen / beğeniyi kaldır |
 | `GET` | `/api/feed/public` | Hayır | Genel akış |
 | `GET` | `/api/feed/home` | Evet | Kendi tweetleri ve takip edilenlerin akışı |
+| `GET` | `/api/messages` | Evet | Sohbet listesi: her kişi için son mesaj ve okunmamış sayısı, en yeni sohbet önce (en fazla 50) |
+| `GET` | `/api/messages/unread-count` | Evet | Toplam okunmamış mesaj sayısı (`{ "count": n }`) |
+| `GET` | `/api/messages/{username}` | Evet | O kişiyle sohbetin mesajları, yeniden eskiye, cursor ile 20'şer; karşı tarafın okunmamış mesajlarını okundu yapar |
+| `POST` | `/api/messages/{username}` | Evet | Mesaj gönderir (`content`, 1-1000 karakter); `201` döner |
+| `GET` | `/api/notifications` | Evet | Bildirimler (beğeni, yanıt, takip), yeniden eskiye, cursor ile 20'şer |
+| `GET` | `/api/notifications/unread-count` | Evet | Okunmamış bildirim sayısı (`{ "count": n }`) |
+| `PUT` | `/api/notifications/read` | Evet | Tüm bildirimleri okundu yapar; `204` döner |
+| `PUT` | `/api/notifications/{id}/read` | Evet | Tek bildirimi okundu yapar; başkasının bildirimi için `404` döner |
 
-Kimlik doğrulamalı istekler `Authorization: Bearer <token>` başlığı kullanır. Akış ve tweet listeleri `(created_at, id)` sıralı cursor ile 20 kayıt döndürür; devam etmek için yanıtın `nextCursor` değerini `?cursor=` parametresine verin. Son sayfada `nextCursor` `null` olur.
+Kimlik doğrulamalı istekler `Authorization: Bearer <token>` başlığı kullanır. Akış, tweet, yanıt, mesaj ve bildirim listeleri `(created_at, id)` sıralı cursor ile 20 kayıt döndürür; devam etmek için yanıtın `nextCursor` değerini `?cursor=` parametresine verin. Son sayfada `nextCursor` `null` olur. Bozuk veya 512 karakterden uzun bir cursor `400` (`cursor: "Cursor biçimi geçersiz."`) döner.
 
 ## Davranış ve güvenlik
 
@@ -45,4 +57,25 @@ Kimlik doğrulamalı istekler `Authorization: Bearer <token>` başlığı kullan
 - Kullanıcı adı ve e-posta PostgreSQL `citext` eşlemesiyle harf duyarsız aranır.
 - Tweet, profil, takip ve beğeni doğrulamaları API'de yapılır; veritabanı kısıtları da korunur.
 - Silinen tweetler içerik ve silinme durumu ile yer tutucu olarak dönebilir; akışlarda listelenmez. Silinmiş tweetlere yanıt/beğeni oluşturulamaz.
-- Veritabanı hataları genel hata yanıtlarına çevrilir; ayrıntılar yalnızca sunucu loglarına yazılır.
+- Kişi kendini takip edemez ve kendine mesaj gönderemez; ikisi de `400` döner.
+- Mesaj içeriği, tweet ve profil alanları gibi `EnumerateRunes()` ile sayılır; emoji tek karakterdir.
+- `GET /api/messages/{username}` sohbeti açan kişiye karşı tarafın gönderdiği okunmamış mesajları okundu yapar. Okunma zamanı SQL tarafında üretilir, bu sayede `read_at >= created_at` kısıtı bozulmaz.
+- Bildirimler yalnızca sahibine görünür. Başkasının bildirimini okundu yapma girişimi, bildirimin varlığını sızdırmamak için `403` değil `404` döner.
+- Avatar yükleme: yalnızca JPEG, PNG ve WebP kabul edilir, dosya en fazla 4 MB olabilir. `Content-Type` başlığına güvenilmez; dosyanın ilk baytları (imza) ayrıca kontrol edilir. Gövde 4 MB + 64 KB'tan büyükse form okunmadan `413` döner.
+- Veritabanı hataları genel hata yanıtlarına çevrilir; ayrıntılar yalnızca sunucu loglarına yazılır. PostgreSQL kodları şöyle eşlenir: `23505` (unique) → `409`, `23514` (check) → `400`, `23503` (foreign key) → `404`. Aynı anda gelen iki kayıt veya takip isteği bu sayede `500` yerine `409` alır.
+
+## Bildirimlerin oluşturulması
+
+Veritabanında trigger yoktur; bildirimleri backend `Services/NotificationWriter.cs` ile yazar.
+
+- Beğeni, yanıt ve takip kaydı **aynı transaction içinde** eklenir: önce asıl kayıt `SaveChanges` ile yazılır, ardından bildirim eklenir, sonra transaction commit edilir. Biri başarısız olursa ikisi de geri alınır.
+- Bildirim, EF yerine `ExecuteSqlInterpolatedAsync` ile parametreli SQL olarak (`insert ... on conflict do nothing`) yazılır. Böylece aynı hareket tekrarlandığında (beğen, geri al, tekrar beğen) `notifications_unique_event` kısıtı ikinci kaydı sessizce atlar; kullanıcıya `409` dönmez. EF ile `SaveChanges` kullanılsaydı bu durum bir hata olarak yakalanıp ayrıca ele alınmak zorunda kalırdı.
+- Kişi kendi tweetini beğendiğinde veya yanıtladığında bildirim oluşmaz.
+- Beğeni veya takip geri alınınca bildirim silinmez.
+
+## Mimari kararlar
+
+- **Minimal API:** Uç noktalar her modül için ayrı bir statik sınıfta (`AuthEndpoints`, `UserEndpoints`, `TweetEndpoints`, `FeedEndpoints`, `MessageEndpoints`, `NotificationEndpoints`) `MapGroup` ile tanımlanır ve `Program.cs`'te extension metotlarıyla kaydedilir. Proje küçük olduğu için controller sınıfları ve ayrı bir servis/repository katmanı kullanılmadı.
+- **DbContext doğrudan enjekte edilir:** EF Core'un `DbContext`'i zaten bir unit of work ve repository görevi gördüğü için üzerine ayrı bir repository katmanı eklenmedi. Birden fazla uçta tekrar eden sorgular `Services/` altında toplandı: `ApiHelpers` (profil ve tweet projeksiyonu, cursor kodlama), `TweetPaging` (sayfalama) ve `NotificationWriter` (bildirim yazımı).
+- **DTO'lar** `Contracts/ApiModels.cs` içinde `record` tipindedir; varlıklar (`Models/`) yanıt olarak doğrudan dönmez, bu sayede parola hash'i gibi alanlar dışarı çıkmaz.
+- **`AppDbContext` içindeki `isPostgreSql` dalları:** Üretimde PostgreSQL (`citext`, `gen_random_uuid()`, `now()`) kullanılır. Bellek içi SQLite entegrasyon testleri bu özellikleri desteklemediği için eşlemede sağlayıcıya göre küçük farklar vardır. Gerçek PostgreSQL davranışı ayrıca Testcontainers testleriyle doğrulanır.

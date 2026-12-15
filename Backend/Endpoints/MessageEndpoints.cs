@@ -153,15 +153,7 @@ public static class MessageEndpoints
 
     private static PageResponse<MessageResponse> ToPage(List<MessageResponse> items)
     {
-        var hasMore = items.Count > TweetPaging.PageSize;
-        if (hasMore)
-        {
-            items.RemoveAt(TweetPaging.PageSize);
-        }
-        var nextCursor = hasMore && items.Count > 0
-            ? ApiHelpers.EncodeCursor(new TweetCursor(items[^1].CreatedAt, items[^1].Id))
-            : null;
-        return new PageResponse<MessageResponse>(items, nextCursor);
+        return TweetPaging.ToPage(items, message => new TweetCursor(message.CreatedAt, message.Id));
     }
 
     private static IResult InvalidCursor() =>

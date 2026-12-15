@@ -1,6 +1,6 @@
 # 🔄 Mavi Twitter — Sürekli Entegrasyon (CI)
 # main'e push ve main'e açılan her pull request'te çalışır.
-# İki bağımsız iş paralel koşar: backend (build + test) ve frontend (lint + test + build).
+# İki bağımsız iş paralel koşar: backend (biçim + build + test) ve frontend (lint + test + build).
 
 name: CI
 
@@ -22,7 +22,7 @@ permissions:
 jobs:
   # ───────────────────────── 🟣 BACKEND ─────────────────────────
   backend:
-    name: Backend (.NET 8) — build & test
+    name: Backend (.NET 8) — format, build & test
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -46,6 +46,11 @@ jobs:
 
       - name: 📦 Paketleri geri yükle
         run: dotnet restore Backend.Tests/Backend.Tests.csproj
+
+      # Kod biçimi: .editorconfig kurallarına (girinti, boşluk, satır sonu) uyulmuş mu?
+      # Hata verirse yerelde `dotnet format whitespace Backend --folder` çalıştırıp commit'leyin.
+      - name: 🎨 Kod biçimi (dotnet format)
+        run: dotnet format whitespace Backend --folder --verify-no-changes
 
       - name: 🏗️ Derle (Release)
         run: dotnet build Backend.Tests/Backend.Tests.csproj --configuration Release --no-restore

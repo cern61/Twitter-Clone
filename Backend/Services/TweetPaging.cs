@@ -26,6 +26,14 @@ public static class TweetPaging
             .Take(PageSize + 1)
             .ToListAsync(cancellationToken);
 
+        return ToPage(items, tweet => new TweetCursor(tweet.CreatedAt, tweet.Id));
+    }
+
+    // PageSize + 1 kayıt okunmuş listeyi sayfa yanıtına çevirir. Fazladan okunan kayıt
+    // varsa onu atar ve son kaydın (created_at, id) bilgisinden sonraki cursor'ı üretir.
+    // Tweet, mesaj ve bildirim listeleri aynı sayfalama kuralını bu metotla paylaşır.
+    public static PageResponse<T> ToPage<T>(List<T> items, Func<T, TweetCursor> cursorOf)
+    {
         var hasMore = items.Count > PageSize;
         if (hasMore)
         {
@@ -33,8 +41,8 @@ public static class TweetPaging
         }
 
         var nextCursor = hasMore && items.Count > 0
-            ? ApiHelpers.EncodeCursor(new TweetCursor(items[^1].CreatedAt, items[^1].Id))
+            ? ApiHelpers.EncodeCursor(cursorOf(items[^1]))
             : null;
-        return new PageResponse<TweetResponse>(items, nextCursor);
+        return new PageResponse<T>(items, nextCursor);
     }
 }
