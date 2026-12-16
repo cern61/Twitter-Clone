@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { handleUnauthorized } from '../../src/services/session.js';
+import { handleUnauthorized, updateSessionUser } from '../../src/services/session.js';
 import { getHomeFeed } from '../../src/services/feedService.js';
 import { likeTweet } from '../../src/services/tweetService.js';
 import { getConversations } from '../../src/services/messageService.js';
@@ -42,5 +42,22 @@ describe('session', () => {
     await expect(call()).rejects.toThrow('Oturumunuzun süresi doldu');
     expect(sessionStorage.getItem('authToken')).toBeNull();
     expect(window.location.hash).toBe('#login');
+  });
+
+  it('updateSessionUser kullanıcıyı birleştirir, token korunur', () => {
+    login('abc');
+    sessionStorage.setItem('authUser', JSON.stringify({ id: '1', username: 'ali', displayName: 'Eski Ad' }));
+
+    updateSessionUser({ displayName: 'Yeni Ad' });
+
+    expect(JSON.parse(sessionStorage.getItem('authUser')))
+      .toEqual({ id: '1', username: 'ali', displayName: 'Yeni Ad' });
+    expect(sessionStorage.getItem('authToken')).toBe('abc');
+  });
+
+  it('updateSessionUser oturumda kullanıcı yoksa bir şey yazmaz', () => {
+    updateSessionUser({ displayName: 'Yeni Ad' });
+
+    expect(sessionStorage.getItem('authUser')).toBeNull();
   });
 });

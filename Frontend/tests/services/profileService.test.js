@@ -89,6 +89,48 @@ describe('profileService', () => {
       });
     });
 
+    it('başarılı güncellemede saklanan kullanıcıyı sunucu cevabıyla yeniler, token korunur', async () => {
+      login('abc');
+      sessionStorage.setItem('authUser', JSON.stringify({ ...profile, avatarUrl: null }));
+      mockFetch(200, { ...profile, displayName: 'Yeni Ad', avatarUrl: 'https://img.test/a.png' });
+
+      await updateMyProfile({ displayName: 'Yeni Ad', avatarUrl: 'https://img.test/a.png' });
+
+      const user = JSON.parse(sessionStorage.getItem('authUser'));
+      expect(user.displayName).toBe('Yeni Ad');
+      expect(user.avatarUrl).toBe('https://img.test/a.png');
+      expect(user.username).toBe('ali_test');
+      expect(sessionStorage.getItem('authToken')).toBe('abc');
+    });
+
+    it('sunucu kullanıcı döndürmezse gönderilen alanları mevcut kullanıcıyla birleştirir', async () => {
+      login('abc');
+      sessionStorage.setItem('authUser', JSON.stringify(profile));
+      mockFetch(204, undefined);
+
+      await updateMyProfile({ displayName: 'Yeni Ad' });
+
+      const user = JSON.parse(sessionStorage.getItem('authUser'));
+      expect(user.displayName).toBe('Yeni Ad');
+      expect(user.id).toBe('1');
+      expect(user.username).toBe('ali_test');
+    });
+
+    it('başarısız güncellemede saklanan kullanıcı değişmez', async () => {
+      login('abc');
+      const stored = JSON.stringify(profile);
+      sessionStorage.setItem('authUser', stored);
+      mockFetch(400, { errors: { displayName: ['Görünen ad 1-50 karakter olmalıdır.'] } });
+
+      await expect(updateMyProfile({ displayName: '' })).rejects.toThrow();
+      expect(sessionStorage.getItem('authUser')).toBe(stored);
+
+      mockNetworkError();
+
+      await expect(updateMyProfile({ displayName: 'Yeni Ad' })).rejects.toThrow();
+      expect(sessionStorage.getItem('authUser')).toBe(stored);
+    });
+
     it('backend doğrulama hatalarını birleştirerek gösterir', async () => {
       login();
       mockFetch(400, { errors: { bio: ['Bio en fazla 160 karakter olabilir.'] } });

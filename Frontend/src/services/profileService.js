@@ -1,4 +1,5 @@
 import { apiRequest } from './apiClient.js';
+import { updateSessionUser } from './session.js';
 
 export async function getUserProfile(username) {
   if (!username || !username.trim()) {
@@ -40,18 +41,26 @@ export async function updateMyProfile(profileData) {
     throw new Error('Profil düzenlemek için giriş yapmalısınız.');
   }
 
-  return apiRequest('/api/users/me', {
+  const changes = {
+    displayName: profileData.displayName,
+    bio: profileData.bio || null,
+    location: profileData.location || null,
+    website: profileData.website || null,
+    avatarUrl: profileData.avatarUrl || null
+  };
+
+  const data = await apiRequest('/api/users/me', {
     method: 'PUT',
-    body: {
-      displayName: profileData.displayName,
-      bio: profileData.bio || null,
-      location: profileData.location || null,
-      website: profileData.website || null,
-      avatarUrl: profileData.avatarUrl || null
-    },
+    body: changes,
     networkError: 'Profil güncellenirken sunucuya bağlanılamadı.',
     errorPrefix: 'Profil güncellenemedi.'
   });
+
+  // Sol menüdeki kullanıcı kartı güncel bilgiyi göstersin.
+  // Sunucu güncel profili döndürürse o, döndürmezse gönderilen alanlar kullanılır.
+  updateSessionUser(data?.username ? data : changes);
+
+  return data;
 }
 
 
