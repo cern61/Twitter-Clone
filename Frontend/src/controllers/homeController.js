@@ -10,10 +10,10 @@ import { renderTweetList, filterVisibleTweets } from '../components/TweetList.js
 import { app, countCharacters } from '../utils/dom.js';
 import { getSafeImageUrl } from '../utils/format.js';
 import { showToast } from '../components/Toast.js';
+import { createPaginatedList, createStatus } from '../utils/paginatedList.js';
 
-let homeFeedCursor = null;
-let isLoadingHomeFeed = false;
-let homeFeedRequestId = 0;
+// Ana sayfa akışının sayfa sayfa yükleme durumu (bkz. getHomeFeedList).
+let homeFeedList = null;
 
 // Tweet oluşturma alanı
 
@@ -72,84 +72,34 @@ export function bindTweetComposer() {
   updateComposer();
 }
 
-// Backend üzerinden gerçek gönderileri yükle
+// Ana sayfa akışı. Sayfa yeniden çizildiyse (yeni .tweet-feed) yeni bir liste oluşturulur;
+// eski listenin devam eden isteği, kapsayıcısı sayfadan kalktığı için yok sayılır.
+function getHomeFeedList(feed) {
+  if (homeFeedList?.container !== feed) {
+    homeFeedList = createPaginatedList({
+      container: feed,
+      moreButton: document.querySelector('#load-more-tweets'),
+      fetchPage: getHomeFeed,
+      filterItems: filterVisibleTweets,
+      renderItems: tweets => feed.insertAdjacentHTML('beforeend', renderTweetList(tweets)),
+      itemSelector: '.tweet-card',
+      renderEmpty: list => list.appendChild(createStatus('Henüz gönderi bulunmuyor.')),
+      loadingText: 'Gönderiler yükleniyor...',
+      errorPrefix: 'Gönderiler yüklenemedi',
+      moreButtonText: 'Daha Fazla Gönderi Yükle'
+    });
+  }
 
+  return homeFeedList;
+}
+
+// Backend üzerinden gerçek gönderileri yükle
 export async function loadHomeFeed(loadMore = false) {
   const feed = document.querySelector('.tweet-feed');
-  const moreButton = document.querySelector('#load-more-tweets');
 
   if (!feed) return;
 
-  if (loadMore && (isLoadingHomeFeed || !homeFeedCursor)) return;
-
-  // Yeni istek, devam eden eski isteğin sonucunu geçersiz kılar.
-  const requestId = ++homeFeedRequestId;
-  const isStale = () =>
-    requestId !== homeFeedRequestId || !feed.isConnected;
-
-  if (!loadMore) {
-    homeFeedCursor = null;
-    feed.innerHTML = '<p class="feed-status">Gönderiler yükleniyor...</p>';
-
-    if (moreButton) moreButton.hidden = true;
-  }
-
-  isLoadingHomeFeed = true;
-
-  if (moreButton) {
-    moreButton.disabled = true;
-    moreButton.textContent = 'Yükleniyor...';
-  }
-
-  try {
-    const page = await getHomeFeed(loadMore ? homeFeedCursor : null);
-
-    if (isStale()) return;
-
-    feed.querySelector('.feed-status')?.remove();
-
-    const tweetHTML = renderTweetList(
-      filterVisibleTweets(page.items, feed)
-    );
-
-    if (loadMore) {
-      feed.insertAdjacentHTML('beforeend', tweetHTML);
-    } else {
-      feed.innerHTML = tweetHTML ||
-        '<p class="feed-status">Henüz gönderi bulunmuyor.</p>';
-    }
-
-    homeFeedCursor = page.nextCursor ?? null;
-
-    if (moreButton) {
-      moreButton.hidden = !homeFeedCursor;
-    }
-
-  } catch (error) {
-    if (isStale()) return;
-
-    const message = document.createElement('p');
-    message.className = 'feed-status';
-    message.textContent = `Gönderiler yüklenemedi: ${error.message}`;
-
-    feed.querySelector('.feed-status')?.remove();
-
-    if (loadMore) {
-      feed.appendChild(message);
-    } else {
-      feed.replaceChildren(message);
-    }
-
-  } finally {
-    if (requestId === homeFeedRequestId) {
-      isLoadingHomeFeed = false;
-
-      if (moreButton?.isConnected) {
-        moreButton.disabled = false;
-        moreButton.textContent = 'Daha Fazla Gönderi Yükle';
-      }
-    }
-  }
+  await getHomeFeedList(feed).load(loadMore);
 }
 
 export async function loadUserSuggestions() {

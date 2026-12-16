@@ -205,6 +205,123 @@ describe('Bildirimler sayfası', () => {
     expect(more.hidden).toBe(true);
   });
 
+  it('ilk yüklemede "Bildirimler yükleniyor..." düz metin olarak görünür', () => {
+    login('abc');
+    mockApi({});
+    vi.mocked(fetch).mockReturnValue(new Promise(() => {}));
+    document.body.innerHTML = renderNotificationsPage();
+    initNotificationsPage();
+
+    const list = document.querySelector('#notifications-list');
+    expect(list.textContent).toBe('Bildirimler yükleniyor...');
+    expect(list.children).toHaveLength(0);
+  });
+
+  it('boş durum özel başlık ve açıklamayla gösterilir', async () => {
+    await openPage({ 'GET /api/notifications': [200, { items: [], nextCursor: null }] });
+
+    const list = document.querySelector('#notifications-list');
+    expect(list.children).toHaveLength(1);
+    const empty = list.firstElementChild;
+    expect(empty.tagName).toBe('DIV');
+    expect(empty.className).toBe('feed-status notifications-empty');
+    expect(empty.querySelector('strong').textContent).toBe('Henüz bildirim yok');
+    expect(empty.querySelector('p').textContent).toBe(
+      'Biri seni takip ettiğinde, gönderini beğendiğinde veya yanıtladığında burada göreceksin.'
+    );
+    expect(document.querySelector('#load-more-notifications').hidden).toBe(true);
+  });
+
+  it('sonraki sayfada listede zaten olan bildirim ikinci kez eklenmez', async () => {
+    const fetchMock = await openPage({
+      'GET /api/notifications': [200, { items: [notification({ id: 'n1' }), notification({ id: 'n2' })], nextCursor: 'c1' }]
+    });
+    fetchMock.mockImplementation(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ items: [notification({ id: 'n2' }), notification({ id: 'n3' })], nextCursor: null })
+    }));
+
+    document.querySelector('#load-more-notifications').click();
+    await flush();
+
+    expect([...document.querySelectorAll('.notification-item')].map(item => item.dataset.notificationId))
+      .toEqual(['n1', 'n2', 'n3']);
+  });
+
+  it('sonraki sayfa yüklenirken buton kapanır, tekrar tıklama yeni istek atmaz', async () => {
+    const fetchMock = await openPage({
+      'GET /api/notifications': [200, { items: [notification({ id: 'n1', readAt: new Date().toISOString() })], nextCursor: 'c1' }]
+    });
+    let release;
+    fetchMock.mockImplementation(() => new Promise(resolve => {
+      release = () => resolve({
+        ok: true,
+        status: 200,
+        json: async () => ({ items: [notification({ id: 'n2' })], nextCursor: null })
+      });
+    }));
+    const more = document.querySelector('#load-more-notifications');
+    const callsBefore = fetchMock.mock.calls.length;
+
+    more.click();
+
+    expect(more.disabled).toBe(true);
+    expect(more.textContent).toBe('Yükleniyor...');
+
+    more.click();
+    expect(fetchMock.mock.calls.length).toBe(callsBefore + 1);
+
+    release();
+    await flush();
+    await flush();
+
+    expect(document.querySelectorAll('.notification-item')).toHaveLength(2);
+    expect(more.disabled).toBe(false);
+    expect(more.textContent).toBe('Daha Fazla Bildirim Yükle');
+    expect(more.hidden).toBe(true);
+    // Yeni sayfadaki okunmamış bildirim "Tümünü okundu" butonunu gösterir.
+    expect(document.querySelector('#mark-all-notifications').hidden).toBe(false);
+  });
+
+  it('sonraki sayfa yüklenemezse hata listenin sonuna eklenir', async () => {
+    const fetchMock = await openPage({
+      'GET /api/notifications': [200, { items: [notification({ id: 'n1' })], nextCursor: 'c1' }]
+    });
+    fetchMock.mockImplementation(async () => ({
+      ok: false,
+      status: 500,
+      json: async () => ({ title: 'Sunucu hatası' })
+    }));
+
+    const more = document.querySelector('#load-more-notifications');
+    more.click();
+    await flush();
+    await flush();
+
+    const list = document.querySelector('#notifications-list');
+    expect(list.querySelectorAll('.notification-item')).toHaveLength(1);
+    expect(list.lastElementChild.className).toBe('feed-status');
+    expect(list.lastElementChild.textContent).toBe('Bildirimler yüklenemedi: Sunucu hatası');
+    expect(more.hidden).toBe(false);
+    expect(more.disabled).toBe(false);
+  });
+
+  it('sayfa yeniden açılınca bildirimler baştan (cursor olmadan) yüklenir', async () => {
+    await openPage({
+      'GET /api/notifications': [200, { items: [notification({ id: 'n1' })], nextCursor: 'c1' }]
+    });
+    const fetchMock = await openPage({
+      'GET /api/notifications': [200, { items: [notification({ id: 'n9' })], nextCursor: null }]
+    });
+
+    const url = new URL(String(fetchMock.mock.calls.find(([u]) =>
+      new URL(String(u)).pathname === '/api/notifications')[0]));
+    expect(url.searchParams.has('cursor')).toBe(false);
+    expect([...document.querySelectorAll('.notification-item')].map(item => item.dataset.notificationId))
+      .toEqual(['n9']);
+  });
+
   it('bildirime tıklanınca okundu işaretler ve hedefe gider', async () => {
     const fetchMock = await openPage({
       'GET /api/notifications': [200, {

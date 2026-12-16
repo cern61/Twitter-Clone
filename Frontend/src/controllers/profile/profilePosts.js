@@ -2,6 +2,7 @@
 // Kurulum, ilk sayfa yüklenince biten bir Promise döndürür.
 import { getUserTweets } from '../../services/profileService.js';
 import { renderTweetList, filterVisibleTweets } from '../../components/TweetList.js';
+import { createPaginatedList, createStatus } from '../../utils/paginatedList.js';
 
 export async function setupProfilePosts(container, context) {
   const { username, currentHash } = context;
@@ -13,87 +14,27 @@ export async function setupProfilePosts(container, context) {
 
   if (!postsContainer) return;
 
-  let profileCursor = null;
-  let profileHasMore = true;
-  let isLoadingProfileTweets = false;
+  const postsList = createPaginatedList({
+    container: postsContainer,
+    moreButton: moreProfileButton,
+    fetchPage: cursor => getUserTweets(username, cursor),
+    filterItems: filterVisibleTweets,
+    // Bir sayfanın tamamı yanıtsa sonraki sayfaya geç.
+    skipEmptyPages: true,
+    // Profil kaydedildiyse güncel bilgiler kullanılır.
+    renderItems: tweets => postsContainer.insertAdjacentHTML(
+      'beforeend', renderTweetList(tweets, context.profile)
+    ),
+    itemSelector: '.tweet-card',
+    renderEmpty: list => list.appendChild(createStatus('Henüz gönderi bulunmuyor.')),
+    loadingText: 'Gönderiler yükleniyor...',
+    errorPrefix: 'Gönderiler yüklenemedi',
+    moreButtonText: 'Daha Fazla Gönderi Yükle',
+    // Başka bir sayfaya geçildiyse sonuç yazılmaz.
+    isStale: () => window.location.hash !== currentHash
+  });
 
-  async function loadProfileTweets(loadMore = false) {
-    if (isLoadingProfileTweets) return;
-
-    if (loadMore && (!profileHasMore || !profileCursor)) return;
-
-    isLoadingProfileTweets = true;
-
-    if (!loadMore) {
-      postsContainer.innerHTML =
-        '<p class="feed-status">Gönderiler yükleniyor...</p>';
-    }
-
-    if (moreProfileButton) {
-      moreProfileButton.disabled = true;
-      moreProfileButton.textContent = 'Yükleniyor...';
-    }
-
-    try {
-      let cursor = loadMore ? profileCursor : null;
-      let page;
-      let tweets;
-
-      // Bir sayfanın tamamı yanıtsa sonraki sayfaya geç.
-      do {
-        page = await getUserTweets(username, cursor);
-
-        if (
-          window.location.hash !== currentHash ||
-          !postsContainer.isConnected
-        ) return;
-
-        tweets = filterVisibleTweets(page.items, postsContainer);
-        cursor = page.nextCursor ?? null;
-      } while (tweets.length === 0 && cursor);
-
-      // Profil kaydedildiyse güncel bilgiler kullanılır.
-      const tweetHTML = renderTweetList(tweets, context.profile);
-
-      if (loadMore) {
-        postsContainer.querySelector('.feed-status')?.remove();
-        postsContainer.insertAdjacentHTML('beforeend', tweetHTML);
-      } else {
-        postsContainer.innerHTML = tweetHTML ||
-          '<p class="feed-status">Henüz gönderi bulunmuyor.</p>';
-      }
-
-      profileCursor = page.nextCursor ?? null;
-      profileHasMore = Boolean(profileCursor);
-
-      if (moreProfileButton) {
-        moreProfileButton.hidden = !profileHasMore;
-      }
-
-    } catch (error) {
-      const message = document.createElement('p');
-      message.className = 'feed-status';
-      message.textContent =
-        `Gönderiler yüklenemedi: ${error.message}`;
-
-      postsContainer.querySelector('.feed-status')?.remove();
-
-      if (loadMore) {
-        postsContainer.appendChild(message);
-      } else {
-        postsContainer.replaceChildren(message);
-      }
-
-    } finally {
-      isLoadingProfileTweets = false;
-
-      if (moreProfileButton?.isConnected) {
-        moreProfileButton.disabled = false;
-        moreProfileButton.textContent =
-          'Daha Fazla Gönderi Yükle';
-      }
-    }
-  }
+  const loadProfileTweets = (loadMore = false) => postsList.load(loadMore);
 
   moreProfileButton?.addEventListener('click', () => {
     loadProfileTweets(true);

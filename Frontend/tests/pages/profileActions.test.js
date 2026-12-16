@@ -287,6 +287,103 @@ describe('profil sayfası etkileşimleri', () => {
       expect($('.profile-details h2').textContent).toBe('Ali');
       expect($('.profile-posts').textContent).toBe('Gönderiler yüklenemedi: Sunucu hatası');
     });
+
+    it('süzülünce boş kalan sayfalar atlanır, bir sonraki sayfa istenir', async () => {
+      const ali = store.users.ali;
+      store.tweetPages.ali = {
+        '': { items: [{ ...tweet('r1', 'Yanıt', ali), parentId: 'x' }], nextCursor: 'c0' },
+        c0: { items: [{ ...tweet('d1', 'Silinmiş', ali), isDeleted: true }], nextCursor: 'c1' },
+        c1: { items: [tweet('t3', 'Üçüncü gönderi', ali)], nextCursor: 'c2' },
+        c2: { items: [{ ...tweet('r2', 'Yanıt', ali), parentId: 'x' }], nextCursor: null }
+      };
+
+      await openProfile('ali');
+
+      expect(postTexts()).toEqual(['Üçüncü gönderi']);
+      const cursors = () => callsTo(fetchMock, '/api/users/ali/tweets')
+        .map(([url]) => new URL(String(url)).searchParams.get('cursor'));
+      expect(cursors()).toEqual([null, 'c0', 'c1']);
+      expect($('#load-more-profile-tweets').hidden).toBe(false);
+
+      // Son sayfanın tamamı süzülürse liste aynen kalır ve buton gizlenir.
+      $('#load-more-profile-tweets').click();
+      await vi.waitFor(() => expect(cursors()).toHaveLength(4));
+      await vi.waitFor(() => expect($('#load-more-profile-tweets').hidden).toBe(true));
+
+      expect(cursors().at(-1)).toBe('c2');
+      expect(postTexts()).toEqual(['Üçüncü gönderi']);
+    });
+
+    it('bütün sayfalar süzülürse boş durum metni görünür', async () => {
+      const ali = store.users.ali;
+      store.tweetPages.ali = {
+        '': { items: [{ ...tweet('r1', 'Yanıt', ali), parentId: 'x' }], nextCursor: 'c0' },
+        c0: { items: [{ ...tweet('r2', 'Yanıt', ali), parentId: 'x' }], nextCursor: null }
+      };
+
+      await openProfile('ali');
+
+      expect($('.profile-posts').textContent.trim()).toBe('Henüz gönderi bulunmuyor.');
+      expect($('#load-more-profile-tweets').hidden).toBe(true);
+    });
+
+    it('sonraki sayfa yüklenirken buton kapanır, tekrar tıklama yeni istek atmaz', async () => {
+      await openProfile('ali');
+      const original = fetchMock.getMockImplementation();
+      let release;
+      fetchMock.mockImplementation((url, options) => String(url).includes('/tweets')
+        ? new Promise(resolve => { release = () => resolve(original(url, options)); })
+        : original(url, options));
+
+      const more = $('#load-more-profile-tweets');
+      more.click();
+
+      expect(more.disabled).toBe(true);
+      expect(more.textContent).toBe('Yükleniyor...');
+
+      more.dispatchEvent(new MouseEvent('click'));
+      expect(callsTo(fetchMock, '/api/users/ali/tweets')).toHaveLength(2);
+
+      release();
+      await vi.waitFor(() => expect(postTexts()).toHaveLength(3));
+      expect(more.disabled).toBe(false);
+      expect(more.textContent).toBe('Daha Fazla Gönderi Yükle');
+    });
+
+    it('sonraki sayfa yüklenemezse hata listenin sonuna eklenir, gönderiler kalır', async () => {
+      await openProfile('ali');
+      const original = fetchMock.getMockImplementation();
+      fetchMock.mockImplementation(async (url, options) =>
+        String(url).includes('/tweets') ? jsonResponse(500, { title: 'Sunucu hatası' }) : original(url, options));
+
+      const more = $('#load-more-profile-tweets');
+      more.click();
+      await vi.waitFor(() => expect($('.profile-posts .feed-status')).not.toBeNull());
+
+      expect(postTexts()).toEqual(['Birinci gönderi', 'İkinci gönderi']);
+      expect($('.profile-posts').lastElementChild.textContent).toBe('Gönderiler yüklenemedi: Sunucu hatası');
+      expect(more.hidden).toBe(false);
+      expect(more.disabled).toBe(false);
+    });
+
+    it('yükleme sırasında başka sayfaya geçilirse sonuç yazılmaz', async () => {
+      const original = fetchMock.getMockImplementation();
+      let release;
+      fetchMock.mockImplementation((url, options) => String(url).includes('/tweets')
+        ? new Promise(resolve => { release = () => resolve(original(url, options)); })
+        : original(url, options));
+
+      const opening = openProfile('ali');
+      await vi.waitFor(() => expect(release).toBeTypeOf('function'));
+      const posts = $('.profile-posts');
+
+      window.location.hash = '#home';
+      release();
+      await opening;
+
+      expect(posts.querySelector('.tweet-card')).toBeNull();
+      expect(posts.textContent).toBe('Gönderiler yükleniyor...');
+    });
   });
 
   describe('kayıttan sonra sayfa baştan çizilmez', () => {
