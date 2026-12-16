@@ -288,7 +288,8 @@ export function initNotificationsPage() {
   if (!list) return;
 
   moreButton?.addEventListener('click', () => {
-    loadNotifications(true);
+    // Bu fonksiyonlar hatalarını kendi içinde yakalar; dönen Promise bilerek beklenmiyor.
+    void loadNotifications(true);
   });
 
   markAllButton?.addEventListener('click', async () => {
@@ -301,7 +302,7 @@ export function initNotificationsPage() {
         .forEach(markItemAsRead);
 
       updateMarkAllButton();
-      refreshNavBadges();
+      void refreshNavBadges();
 
     } catch (error) {
       showToast(error.message, { type: 'error' });
@@ -325,7 +326,7 @@ export function initNotificationsPage() {
 
       try {
         await markNotificationRead(item.dataset.notificationId);
-        refreshNavBadges();
+        void refreshNavBadges();
       } catch {
         // Okundu işareti başarısız olsa da gezinme engellenmez.
       }
@@ -341,7 +342,7 @@ export function initNotificationsPage() {
 
     const item = event.target.closest('.notification-item');
 
-    if (item) openNotification(item, event);
+    if (item) void openNotification(item, event);
   });
 
   list.addEventListener('keydown', event => {
@@ -352,9 +353,9 @@ export function initNotificationsPage() {
 
     if (item && event.target === item) {
       event.preventDefault();
-      openNotification(item, event);
+      void openNotification(item, event);
     }
   });
 
-  loadNotifications();
+  void loadNotifications();
 }

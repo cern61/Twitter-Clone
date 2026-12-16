@@ -26,7 +26,8 @@ export function bindUserSearch(searchInput, { onInput, onSelectUser }) {
     }
 
     messagesState.userSearchTimeout = setTimeout(() => {
-      searchUserInDatabase(searchInput.value, onSelectUser);
+      // Bu fonksiyonlar hatalarını kendi içinde yakalar; dönen Promise bilerek beklenmiyor.
+      void searchUserInDatabase(searchInput.value, onSelectUser);
     }, 400);
   });
 }

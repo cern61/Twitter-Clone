@@ -169,6 +169,6 @@ app.MapTweetEndpoints();
 app.MapFeedEndpoints();
 app.MapMessageEndpoints();
 app.MapNotificationEndpoints();
-app.Run();
+await app.RunAsync();
 
 public partial class Program;

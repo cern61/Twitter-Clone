@@ -313,8 +313,9 @@ public class SocialFlowPostgresTests
 
         var fromAli = await GetAsync<PageResponse<MessageResponse>>(ali, $"/api/messages/{veli.Username}");
         var fromVeli = await GetAsync<PageResponse<MessageResponse>>(veli, $"/api/messages/{ali.Username}");
-        Assert.Equal(new[] { "İkinci", "Birinci" }, fromAli.Items.Select(message => message.Content));
-        Assert.Equal(new[] { "İkinci", "Birinci" }, fromVeli.Items.Select(message => message.Content));
+        string[] newestFirst = ["İkinci", "Birinci"];
+        Assert.Equal(newestFirst, fromAli.Items.Select(message => message.Content));
+        Assert.Equal(newestFirst, fromVeli.Items.Select(message => message.Content));
     }
 
     [DockerFact]

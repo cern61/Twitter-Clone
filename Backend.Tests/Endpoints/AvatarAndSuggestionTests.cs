@@ -260,7 +260,8 @@ public class AvatarAndSuggestionTests : IClassFixture<ApiTestFactory>
 
         var suggestions = await client.GetFromJsonAsync<List<UserSummary>>("/api/users/suggestions");
 
-        Assert.Equal(new[] { "ayse_test", "veli_test" }, suggestions!.Select(user => user.Username));
+        string[] expected = ["ayse_test", "veli_test"];
+        Assert.Equal(expected, suggestions!.Select(user => user.Username));
     }
 
     [Fact]
@@ -275,8 +276,8 @@ public class AvatarAndSuggestionTests : IClassFixture<ApiTestFactory>
 
         var suggestions = await client.GetFromJsonAsync<List<UserSummary>>("/api/users/suggestions");
 
-        Assert.Equal(new[] { "u1_test", "u2_test", "u3_test", "u4_test", "u5_test" },
-            suggestions!.Select(user => user.Username));
+        string[] expected = ["u1_test", "u2_test", "u3_test", "u4_test", "u5_test"];
+        Assert.Equal(expected, suggestions!.Select(user => user.Username));
     }
 
     [Fact]
