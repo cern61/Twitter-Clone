@@ -182,3 +182,23 @@ export async function getUserSuggestions() {
 
   return data;
 }
+
+// Kullanıcı adında veya görünen adda arama yapar (giriş gerekmez).
+// Boş aramada istek atılmaz; baştaki @ yok sayılır.
+export async function searchUsers(query) {
+  const term = String(query ?? '').trim().replace(/^@+/, '').trim();
+
+  if (!term) return [];
+
+  const data = await apiRequest('/api/users/search', {
+    query: { q: term },
+    networkError: 'Kullanıcı aramasına ulaşılamadı.',
+    errorPrefix: 'Arama başarısız.'
+  });
+
+  if (!Array.isArray(data)) {
+    throw new Error('Arama sonucu beklenen formatta değil.');
+  }
+
+  return data;
+}

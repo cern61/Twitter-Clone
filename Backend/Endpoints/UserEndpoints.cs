@@ -12,6 +12,7 @@ public static class UserEndpoints
     {
         var group = endpoints.MapGroup("/api/users").WithTags("Users");
         group.MapGet("/suggestions", GetSuggestionsAsync).RequireAuthorization();
+        group.MapGet("/search", SearchAsync);
         group.MapGet("/{username}", GetProfileAsync);
         group.MapPut("/me", UpdateProfileAsync).RequireAuthorization();
         group.MapPost("/me/avatar", UploadAvatarAsync).RequireAuthorization();
@@ -50,6 +51,43 @@ public static class UserEndpoints
 
         return Results.Ok(suggestions);
     }
+
+    // Kullanıcı arama: kullanıcı adında veya görünen adda geçen, harf duyarsız, en fazla 10 sonuç.
+    // Boş arama boş liste döner. Baştaki @ yok sayılır; % ve _ joker karakter olarak değil,
+    // düz metin olarak aranır (kullanıcı adlarında _ sık geçtiği için).
+    private static async Task<IResult> SearchAsync(
+        string? q, AppDbContext db, CancellationToken cancellationToken)
+    {
+        var term = q?.Trim().TrimStart('@').Trim() ?? string.Empty;
+        if (term.Length == 0)
+        {
+            return Results.Ok(Array.Empty<UserSummary>());
+        }
+        if (term.Length > MaxSearchLength)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["q"] = [$"Arama metni en fazla {MaxSearchLength} karakter olabilir."]
+            });
+        }
+
+        var pattern = $"%{EscapeLikePattern(term.ToLowerInvariant())}%";
+        var users = await db.Users
+            .Where(user => EF.Functions.Like(user.Username.ToLower(), pattern, LikeEscape)
+                || EF.Functions.Like(user.DisplayName.ToLower(), pattern, LikeEscape))
+            .OrderBy(user => user.Username)
+            .Take(MaxSearchResults)
+            .Select(user => new UserSummary(user.Id, user.Username, user.DisplayName, user.AvatarUrl))
+            .ToListAsync(cancellationToken);
+        return Results.Ok(users);
+    }
+
+    private const int MaxSearchLength = 50;
+    private const int MaxSearchResults = 10;
+    private const string LikeEscape = "\\";
+
+    private static string EscapeLikePattern(string value) =>
+        value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     private static async Task<IResult> GetProfileAsync(
         string username, HttpContext context, AppDbContext db, CancellationToken cancellationToken)

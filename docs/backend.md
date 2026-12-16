@@ -26,6 +26,7 @@ Geliştirme ortamında Swagger UI `/swagger` adresindedir; `/health` veritabanı
 | `POST` | `/api/auth/register` | Hayır | Kullanıcı oluşturur ve JWT verir |
 | `POST` | `/api/auth/login` | Hayır | Kullanıcı adı/e-posta ve şifreyle giriş |
 | `GET` | `/api/users/{username}` | Hayır | Profil ve sayaçlar |
+| `GET` | `/api/users/search?q=` | Hayır | Kullanıcı adında veya görünen adda geçen kullanıcılar; harf duyarsız, en fazla 10, kullanıcı adına göre sıralı. Boş arama boş liste, 50 karakterden uzun arama `400` döner |
 | `GET` | `/api/users/suggestions` | Evet | Takip edilmeyen en fazla 5 kullanıcı önerisi (kullanıcı adına göre sıralı) |
 | `PUT` | `/api/users/me` | Evet | Görünen ad ve profil alanlarını günceller |
 | `POST` | `/api/users/me/avatar` | Evet | Profil fotoğrafı yükler (`multipart/form-data`, alan adı `file`); güncel profili döndürür |
@@ -58,6 +59,7 @@ Kimlik doğrulamalı istekler `Authorization: Bearer <token>` başlığı kullan
 - Tweet, profil, takip ve beğeni doğrulamaları API'de yapılır; veritabanı kısıtları da korunur.
 - Silinen tweetler içerik ve silinme durumu ile yer tutucu olarak dönebilir; akışlarda listelenmez. Silinmiş tweetlere yanıt/beğeni oluşturulamaz.
 - Kişi kendini takip edemez ve kendine mesaj gönderemez; ikisi de `400` döner.
+- Kullanıcı aramasında baştaki `@` yok sayılır. Arama `lower(...) LIKE ... ESCAPE` ile yapılır; `%` ve `_` joker karakter değil düz metin olarak aranır (kullanıcı adlarında `_` sık geçer). Not: `search` adlı bir kullanıcının profili `/api/users/search` adresiyle çakışır; kullanıcı adı `suggestions` için de aynısı geçerlidir.
 - Mesaj içeriği, tweet ve profil alanları gibi `EnumerateRunes()` ile sayılır; emoji tek karakterdir.
 - `GET /api/messages/{username}` sohbeti açan kişiye karşı tarafın gönderdiği okunmamış mesajları okundu yapar. Okunma zamanı SQL tarafında üretilir, bu sayede `read_at >= created_at` kısıtı bozulmaz.
 - Bildirimler yalnızca sahibine görünür. Başkasının bildirimini okundu yapma girişimi, bildirimin varlığını sızdırmamak için `403` değil `404` döner.

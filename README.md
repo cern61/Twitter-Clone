@@ -154,11 +154,13 @@ Frontend, herhangi bir framework kullanılmadan **Vanilla JavaScript (ES Modules
 
 - **Hesap:** kayıt, giriş ve çıkış; oturum süresi dolunca (sunucu `401` döndürünce) otomatik olarak çıkış yapılıp giriş ekranına dönülür.
 - **Gönderiler:** 280 karakterlik gönderi paylaşma (emoji tek karakter sayılır), beğeni, yanıt ve kendi gönderisini silme.
+- **Akışlar:** ana sayfada iki sekme vardır: "Takip ettiklerin" (kendi ve takip edilenlerin gönderileri) ve "Keşfet" (herkesin gönderileri). Seçilen sekme oturum boyunca hatırlanır.
+- **Kullanıcı arama:** sağ paneldeki kutuya yazınca kullanıcı adı veya görünen ada göre arama yapılır (yazmayı bıraktıktan 300 ms sonra); Enter ilk sonucun profilini açar, Escape aramayı temizler.
 - **Paylaşma ve detay:** paylaş butonu gönderi bağlantısını panoya kopyalar (dokunmatik cihazlarda paylaşım menüsü açılır); gönderi metnine tıklayınca gönderi detay sayfası açılır.
 - **Profil:** profil görüntüleme ve düzenleme, avatar yükleme (JPEG/PNG/WebP, en fazla 4 MB), takipçi / takip edilen listeleri, takip etme ve önerilen kullanıcılar.
 - **Mesajlar ve bildirimler:** özel mesajlaşma (1-1000 karakter), beğeni / yanıt / takip bildirimleri; menüde okunmamış mesaj ve bildirim sayısı rozetleri.
 - **Otomatik yenileme:** açık sohbet, sohbet listesi ve menü rozetleri sayfa yenilenmeden güncellenir.
-- **Planlananlar:** arama kutusu henüz çalışmaz (backend'de arama ucu yok); gündem kartı "Çok yakında" olarak gösterilir.
+- **Planlananlar:** gündem kartı "Çok yakında" olarak gösterilir.
 
 ### 📁 Klasör Yapısı
 
@@ -207,7 +209,7 @@ Tanımsız bir adres, giriş yapılmışsa `#home`'a, yapılmamışsa `#login`'e
 ### 🧪 Kalite
 
 - **ESLint** ile kod kalitesi kontrol edilir.
-- **Vitest** ile 17 test dosyasında 163 test bulunur; testler gerçek backend'e gitmez, `fetch` taklit edilir.
+- **Vitest** ile 20 test dosyasında 182 test bulunur; testler gerçek backend'e gitmez, `fetch` taklit edilir.
 - Lint, testler ve üretim derlemesi **GitHub Actions** CI hattında otomatik çalışır.
 
 ```powershell
@@ -256,7 +258,7 @@ Backend/
 | Modül | Görev |
 |-------|------------|
 | Authentication | Kayıt/giriş, BCrypt parola hash'leme ve JWT üretimi |
-| Users | Profil görüntüleme/güncelleme, avatar yükleme (Supabase Storage), tweet listesi, takip ilişkileri ve kullanıcı önerileri |
+| Users | Profil görüntüleme/güncelleme, avatar yükleme (Supabase Storage), tweet listesi, takip ilişkileri, kullanıcı arama ve önerileri |
 | Tweets | Tweet/yanıt oluşturma, görüntüleme ve sahibinin soft delete işlemi |
 | Feed | Genel akış ve takip edilen kullanıcıların akışı |
 | Likes | Tweet beğenme ve beğeniyi kaldırma |

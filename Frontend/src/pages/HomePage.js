@@ -12,9 +12,30 @@ export function renderHomePage() {
       <!-- ORTA ALAN -->
       <main class="feed">
 
-        <header class="feed-header">
+        <header class="feed-header feed-header-with-tabs">
           <h1>Ana Sayfa</h1>
-          <p class="feed-subtitle">Takip ettiklerin ve senin gönderilerin</p>
+
+          <!-- AKIŞ SEKMELERİ -->
+          <div class="feed-tabs" role="tablist" aria-label="Akış seçimi">
+            <button
+              type="button"
+              class="feed-tab active"
+              role="tab"
+              data-feed="home"
+              aria-selected="true"
+            >
+              Takip ettiklerin
+            </button>
+            <button
+              type="button"
+              class="feed-tab"
+              role="tab"
+              data-feed="public"
+              aria-selected="false"
+            >
+              Keşfet
+            </button>
+          </div>
         </header>
 
         <!-- GÖNDERİ OLUŞTURMA -->
@@ -38,14 +59,27 @@ export function renderHomePage() {
       <!-- SAĞ PANEL -->
       <aside class="right-panel">
 
-        <label class="search-box">
-          ${icon('search')}
-          <input
-            type="search"
-            placeholder="Ara"
-            aria-label="Ara"
-          />
-        </label>
+        <div class="search-area">
+          <label class="search-box">
+            ${icon('search')}
+            <input
+              type="search"
+              placeholder="Kullanıcı ara"
+              aria-label="Kullanıcı ara"
+              aria-controls="search-results"
+              autocomplete="off"
+            />
+          </label>
+
+          <div
+            id="search-results"
+            class="search-results"
+            role="listbox"
+            aria-label="Arama sonuçları"
+            aria-live="polite"
+            hidden
+          ></div>
+        </div>
 
         <section class="panel-card trends trends-soon" aria-label="Gündem (çok yakında)">
           <div class="trends-soon-head">

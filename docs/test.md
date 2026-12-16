@@ -49,6 +49,7 @@ Ayarlar `UseSetting` ile verilir; `Program.cs` `Jwt:Secret` değerini uygulama k
 | `Endpoints/FeedEndpointsTests.cs` | Tokensız kişisel akış; genel ve kişisel akışta bozuk cursor |
 | `Endpoints/MessageEndpointsTests.cs` | Tokensız mesaj işlemleri; mesaj içeriği 1-1000 karakter; bozuk cursor |
 | `Endpoints/NotificationEndpointsTests.cs` | Tokensız bildirim işlemleri; bozuk cursor; geçersiz bildirim id'si |
+| `Endpoints/UserSearchTests.cs` | Kullanıcı arama: boş / eksik / yalnızca `@` olan arama boş liste döner, 50 karakterden uzun arama `400`; kullanıcı adı veya görünen adda, harf duyarsız eşleşme; `_` karakterinin joker değil düz metin sayılması; en fazla 10 sonuç. **PostgreSQL:** aynı kuralların `citext` ve `LIKE ... ESCAPE` ile gerçek veritabanında doğrulanması |
 | `Endpoints/SocialFlowPostgresTests.cs` | **PostgreSQL:** takip (sayaçlar, listeler, bildirim, tekrar takip, kendini takip, ana akışa düşme/çıkma); beğeni (sayaç, bildirim, tekrar beğeni, kendi tweetinde bildirim olmaması, geri alma); yanıt (sayaç, liste, bildirim); bildirimleri tek tek/topluca okundu yapma, başkasının bildirimine `404`; mesajlaşma (okunmamış sayısı, sohbet listesi, okundu olma, iki taraftan sıralı görünme, kendine mesaj, olmayan kullanıcı, üçüncü kişinin sohbeti görememesi) |
 
 ### Frontend (`Frontend/tests/`)
@@ -60,6 +61,9 @@ Servisler gerçek backend'e gitmez; `fetch` taklit edilir (mock), `sessionStorag
 | `services/authService.test.js` | Kayıt/giriş isteğinin adresi ve gövdesi (alanların kırpılması, şifrenin kırpılmaması); başarıda token ve kullanıcının `sessionStorage`'a yazılması; doğrulama hatalarının birleştirilmesi; `401`, `500`, ağ hatası ve eksik `accessToken`; API adresi tanımsızken istek atılmaması |
 | `services/tweetService.test.js` | Tweet atma (kırpma, `parentId`, doğrulama hatası, ağ hatası, girişsiz istek atmama); beğeni `PUT` / geri alma `DELETE`, `204` cevabı, id'nin URL için kodlanması; yanıtlar ve cursor; silme ve `403` |
 | `services/feedService.test.js` | Genel akış (girişsiz, cursor, beklenmeyen format); kişisel akış (girişsiz istek atmama, token, bozuk cursor `400`, ağ hatası) |
+| `services/searchUsers.test.js` | Kullanıcı arama servisi: boş aramada istek atmama, `@` temizleme ve `q` parametresi, girişsiz arama, doğrulama / format / ağ hataları |
+| `components/userSearch.test.js` | Arama kutusu: yazmayı bırakınca tek istek, sonuçların profil bağlantısı olması, kullanıcı verisinin düz metin basılması (XSS), sonuç yok / hata mesajları, Enter ve Escape tuşları |
+| `pages/homeFeedTabs.test.js` | Ana sayfa sekmeleri: varsayılan "Takip ettiklerin" akışı, boş akışta Keşfet önerisi, "Keşfet" sekmesinde genel akışın yüklenmesi ve seçimin hatırlanması |
 | `services/profileService.test.js` | Profil getirme (kırpma, boş ad, `404`, eksik veri); profil tweetleri; profil güncelleme (boş alanların `null` gönderilmesi, doğrulama hatası); avatar yükleme (girişsiz/dosyasız istek atmama, yalnızca JPEG/PNG/WebP, 4 MB sınırı, `multipart` form verisi); takip `POST` / bırakma `DELETE`, `@` temizleme; takipçi/takip edilen listeleri; öneriler |
 
 ## Henüz test edilmeyenler

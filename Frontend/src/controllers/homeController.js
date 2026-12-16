@@ -1,6 +1,6 @@
 import { renderHomePage } from '../pages/HomePage.js';
 import { refreshNavBadges } from '../components/NavBadges.js';
-import { getHomeFeed } from '../services/feedService.js';
+import { getHomeFeed, getPublicFeed } from '../services/feedService.js';
 import { createTweet } from '../services/tweetService.js';
 import {
   followUser,
@@ -11,9 +11,23 @@ import { app, countCharacters } from '../utils/dom.js';
 import { getSafeImageUrl } from '../utils/format.js';
 import { showToast } from '../components/Toast.js';
 import { createPaginatedList, createStatus } from '../utils/paginatedList.js';
+import { bindUserSearch } from '../components/UserSearch.js';
 
 // Ana sayfa akışının sayfa sayfa yükleme durumu (bkz. getHomeFeedList).
 let homeFeedList = null;
+
+// Ana sayfa akışı: 'home' = takip edilenler ve kendi gönderilerin, 'public' = Keşfet (herkesin gönderileri).
+// Seçim sekme kapanana kadar hatırlanır.
+export const HOME_FEED_MODE_KEY = 'homeFeedMode';
+
+function getHomeFeedMode() {
+  return sessionStorage.getItem(HOME_FEED_MODE_KEY) === 'public' ? 'public' : 'home';
+}
+
+const EMPTY_FEED_MESSAGES = {
+  home: 'Takip ettiğin kişilerin gönderisi yok. Keşfet sekmesinden yeni gönderilere göz atabilirsin.',
+  public: 'Henüz gönderi bulunmuyor.'
+};
 
 // Tweet oluşturma alanı
 
@@ -79,11 +93,11 @@ function getHomeFeedList(feed) {
     homeFeedList = createPaginatedList({
       container: feed,
       moreButton: document.querySelector('#load-more-tweets'),
-      fetchPage: getHomeFeed,
+      fetchPage: cursor => (getHomeFeedMode() === 'public' ? getPublicFeed : getHomeFeed)(cursor),
       filterItems: filterVisibleTweets,
       renderItems: tweets => feed.insertAdjacentHTML('beforeend', renderTweetList(tweets)),
       itemSelector: '.tweet-card',
-      renderEmpty: list => list.appendChild(createStatus('Henüz gönderi bulunmuyor.')),
+      renderEmpty: list => list.appendChild(createStatus(EMPTY_FEED_MESSAGES[getHomeFeedMode()])),
       loadingText: 'Gönderiler yükleniyor...',
       errorPrefix: 'Gönderiler yüklenemedi',
       moreButtonText: 'Daha Fazla Gönderi Yükle'
@@ -208,12 +222,41 @@ export async function loadUserSuggestions() {
   }
 }
 
+// "Takip ettiklerin" / "Keşfet" sekmeleri: seçili sekmeyi işaretler, tıklanınca akışı yeniden yükler.
+export function bindFeedTabs() {
+  const tabs = [...app.querySelectorAll('.feed-tab')];
+
+  function markActive(mode) {
+    tabs.forEach(tab => {
+      const isActive = tab.dataset.feed === mode;
+      tab.classList.toggle('active', isActive);
+      tab.setAttribute('aria-selected', String(isActive));
+    });
+  }
+
+  markActive(getHomeFeedMode());
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const mode = tab.dataset.feed === 'public' ? 'public' : 'home';
+
+      if (mode === getHomeFeedMode()) return;
+
+      sessionStorage.setItem(HOME_FEED_MODE_KEY, mode);
+      markActive(mode);
+      void loadHomeFeed();
+    });
+  });
+}
+
 // Ana sayfa: sayfayı çizer, önerileri ve akışı yükler.
 export function initHomePage() {
   app.innerHTML = renderHomePage();
   refreshNavBadges();
   loadUserSuggestions();
   bindTweetComposer();
+  bindFeedTabs();
+  bindUserSearch(app);
 
   const moreButton = app.querySelector('#load-more-tweets');
 
