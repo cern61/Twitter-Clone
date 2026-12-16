@@ -1,4 +1,5 @@
 import { renderTweetCard } from './TweetCard.js';
+import { getCurrentUser } from '../services/session.js';
 
 // Yanıt listesini ekrana çizer.
 export function renderReplies(container, items) {
@@ -60,9 +61,7 @@ export function filterVisibleTweets(items, container) {
 
 // Gönderi listesini HTML'e çevirir.
 export function renderTweetList(tweets, fallbackAuthor = {}) {
-  const currentUser = JSON.parse(
-    sessionStorage.getItem('authUser') || 'null'
-  );
+  const currentUser = getCurrentUser();
 
   return tweets.map(tweet => {
     const author = tweet.author ?? {};

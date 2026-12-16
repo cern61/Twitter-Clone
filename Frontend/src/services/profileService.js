@@ -1,5 +1,5 @@
 import { apiRequest } from './apiClient.js';
-import { updateSessionUser } from './session.js';
+import { isLoggedIn, updateSessionUser } from './session.js';
 
 export async function getUserProfile(username) {
   if (!username || !username.trim()) {
@@ -37,7 +37,7 @@ export async function getUserTweets(username, cursor = null) {
 }
 
 export async function updateMyProfile(profileData) {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Profil düzenlemek için giriş yapmalısınız.');
   }
 
@@ -86,7 +86,7 @@ export function validateAvatarFile(file) {
 }
 
 export async function uploadAvatar(file) {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Fotoğraf yüklemek için giriş yapmalısınız.');
   }
 
@@ -144,7 +144,7 @@ export async function getUserFollowing(username) {
 }
 
 async function changeFollowStatus(username, method) {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Bu işlem için giriş yapmalısınız.');
   }
 
@@ -167,7 +167,7 @@ export function unfollowUser(username) {
 
 
 export async function getUserSuggestions() {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Önerilen kullanıcıları görmek için giriş yapmalısınız.');
   }
 

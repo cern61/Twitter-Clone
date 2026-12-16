@@ -1,6 +1,7 @@
 import { getUnreadNotificationCount } from '../services/notificationService.js';
 import { getUnreadMessageCount } from '../services/messageService.js';
 import { createPoller } from '../utils/poller.js';
+import { isLoggedIn } from '../services/session.js';
 
 // Rozetler her sayfada bu aralıkla yenilenir.
 export const NAV_BADGE_POLL_INTERVAL_MS = 30000;
@@ -34,7 +35,7 @@ export function setNavBadge(href, count) {
 // Bildirim ve mesaj rozetlerini backend'den günceller.
 // Rozet yüklenemese de sayfa çalışmaya devam eder.
 export async function refreshNavBadges() {
-  if (!sessionStorage.getItem('authToken')) return;
+  if (!isLoggedIn()) return;
 
   const [notifications, messages] = await Promise.allSettled([
     getUnreadNotificationCount(),
@@ -60,7 +61,7 @@ export function startNavBadgePolling() {
   navBadgePoller = createPoller({
     intervalMs: NAV_BADGE_POLL_INTERVAL_MS,
     task: async () => {
-      if (!sessionStorage.getItem('authToken')) return;
+      if (!isLoggedIn()) return;
       if (!document.querySelector('.sidebar')) return;
       if (window.location.hash === '#messages') return;
 

@@ -1,5 +1,6 @@
 import { brandMark, icon } from './icons.js';
-import { escapeHTML, getCurrentUser, getSafeImageUrl } from '../utils/format.js';
+import { escapeHTML, getSafeImageUrl } from '../utils/format.js';
+import { getCurrentUser } from '../services/session.js';
 
 const NAV_ITEMS = [
   { page: 'home', href: '#home', label: 'Ana Sayfa', icon: 'home' },

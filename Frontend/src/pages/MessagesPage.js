@@ -3,6 +3,7 @@ import { renderSidebar } from '../components/Sidebar.js';
 import { icon } from '../components/icons.js';
 import { refreshNavBadges } from '../components/NavBadges.js';
 import { getUserProfile } from '../services/profileService.js';
+import { getCurrentUser } from '../services/session.js';
 import { createPoller } from '../utils/poller.js';
 import {
   getConversations,
@@ -314,9 +315,7 @@ async function searchUserInDatabase(username) {
     const cleanUsername = String(user.username || query)
       .replace(/^@/, '');
 
-    const currentUser = JSON.parse(
-      sessionStorage.getItem('authUser') || 'null'
-    );
+    const currentUser = getCurrentUser();
 
     if (cleanUsername.toLowerCase() ===
       String(currentUser?.username || '').toLowerCase()) {
@@ -602,9 +601,7 @@ export async function openConversation(username) {
         return;
       }
 
-      const currentUser = JSON.parse(
-        sessionStorage.getItem('authUser') || 'null'
-      );
+      const currentUser = getCurrentUser();
 
       // Eskiden yeniye sıralama.
 

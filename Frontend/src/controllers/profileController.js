@@ -11,7 +11,7 @@ import {
   getUserFollowers,
   getUserFollowing
 } from '../services/profileService.js';
-import { clearSession } from '../services/session.js';
+import { clearSession, getCurrentUser } from '../services/session.js';
 import { renderTweetList, filterVisibleTweets } from '../components/TweetList.js';
 import { app } from '../utils/dom.js';
 import { showToast } from '../components/Toast.js';
@@ -19,9 +19,7 @@ import { showToast } from '../components/Toast.js';
 export async function loadProfile(username) {
   const currentHash = window.location.hash;
 
-  const currentUser = JSON.parse(
-    sessionStorage.getItem('authUser') || 'null'
-  );
+  const currentUser = getCurrentUser();
 
   const normalizeUsername = (value) =>
     String(value || '').trim().replace(/^@/, '').toLowerCase();

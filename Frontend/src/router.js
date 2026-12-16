@@ -14,11 +14,7 @@ import { initHomePage } from './controllers/homeController.js';
 import { loadProfile } from './controllers/profileController.js';
 import { loadTweetDetail } from './controllers/tweetDetailController.js';
 import { app } from './utils/dom.js';
-
-// Oturum açık mı (token var mı)?
-export function isLoggedIn() {
-  return Boolean(sessionStorage.getItem('authToken'));
-}
+import { getCurrentUser, isLoggedIn } from './services/session.js';
 
 // Oturum yoksa giriş ekranına yönlendirir ve false döner.
 export function requireAuth() {
@@ -36,9 +32,7 @@ export function renderApp() {
   const profileMatch = hash.match(/^#profile(?:\/(.*))?$/);
 
   if (profileMatch) {
-    const currentUser = JSON.parse(
-      sessionStorage.getItem('authUser') || 'null'
-    );
+    const currentUser = getCurrentUser();
 
     // Bozuk kodlanmış adres (ör. %E0) uygulamayı çökertmesin.
     let requestedUsername = '';

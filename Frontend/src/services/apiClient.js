@@ -1,4 +1,4 @@
-import { handleUnauthorized } from './session.js';
+import { getToken, handleUnauthorized } from './session.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -59,7 +59,7 @@ export async function apiRequest(path, {
   const headers = { Accept: 'application/json' };
 
   if (auth) {
-    const token = sessionStorage.getItem('authToken');
+    const token = getToken();
 
     if (token) {
       headers.Authorization = `Bearer ${token}`;

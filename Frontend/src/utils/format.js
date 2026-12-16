@@ -44,15 +44,6 @@ export function getSafeImageUrl(value) {
   }
 }
 
-// Oturumdaki kullanıcı (yoksa null).
-export function getCurrentUser() {
-  try {
-    return JSON.parse(sessionStorage.getItem('authUser') || 'null');
-  } catch {
-    return null;
-  }
-}
-
 // HTML şablonlarına girecek metni güvenli hâle getirir.
 export function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => ({

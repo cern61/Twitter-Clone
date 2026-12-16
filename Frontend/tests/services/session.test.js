@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { handleUnauthorized, updateSessionUser } from '../../src/services/session.js';
+import {
+  clearSession, getCurrentUser, getToken, handleUnauthorized, isLoggedIn, saveSession, updateSessionUser
+} from '../../src/services/session.js';
 import { getHomeFeed } from '../../src/services/feedService.js';
 import { likeTweet } from '../../src/services/tweetService.js';
 import { getConversations } from '../../src/services/messageService.js';
@@ -59,5 +61,37 @@ describe('session', () => {
     updateSessionUser({ displayName: 'Yeni Ad' });
 
     expect(sessionStorage.getItem('authUser')).toBeNull();
+  });
+
+  it('saveSession token ve kullanıcıyı saklar, okuma fonksiyonları onları döndürür', () => {
+    saveSession('abc', { id: '1', username: 'ali' });
+
+    expect(sessionStorage.getItem('authToken')).toBe('abc');
+    expect(JSON.parse(sessionStorage.getItem('authUser'))).toEqual({ id: '1', username: 'ali' });
+    expect(getToken()).toBe('abc');
+    expect(getCurrentUser()).toEqual({ id: '1', username: 'ali' });
+    expect(isLoggedIn()).toBe(true);
+  });
+
+  it('oturum yoksa getToken ve getCurrentUser null, isLoggedIn false döner', () => {
+    expect(getToken()).toBeNull();
+    expect(getCurrentUser()).toBeNull();
+    expect(isLoggedIn()).toBe(false);
+  });
+
+  it('saklanan kullanıcı bozuk JSON ise getCurrentUser null döner', () => {
+    sessionStorage.setItem('authUser', '{bozuk');
+
+    expect(getCurrentUser()).toBeNull();
+  });
+
+  it('clearSession sonrası oturum kapalı görünür', () => {
+    saveSession('abc', { id: '1' });
+
+    clearSession();
+
+    expect(getToken()).toBeNull();
+    expect(getCurrentUser()).toBeNull();
+    expect(isLoggedIn()).toBe(false);
   });
 });

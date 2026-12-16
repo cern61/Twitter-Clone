@@ -1,4 +1,5 @@
 import { apiRequest } from './apiClient.js';
+import { saveSession } from './session.js';
 
 // Giriş ve kayıt: token gerekmez, 401 (yanlış şifre) oturum kapatma sayılmaz.
 async function sendAuthRequest(endpoint, payload) {
@@ -12,8 +13,7 @@ async function sendAuthRequest(endpoint, payload) {
     throw Error('API yanıtında accessToken bulunamadı.');
   }
 
-  sessionStorage.setItem('authToken', data.accessToken);
-  sessionStorage.setItem('authUser', JSON.stringify(data.user));
+  saveSession(data.accessToken, data.user);
 
   return data;
 }
