@@ -113,9 +113,8 @@ describe('profil fotoğrafı yükleme mesajları', () => {
     submitForm();
 
     await vi.waitFor(() => expect(avatarCalls(fetchMock)).toHaveLength(1));
-    // Kayıttan sonra profil yeniden yüklenir; gönderiler ikinci kez istenene kadar beklenir.
-    await vi.waitFor(() => expect(fetchMock.mock.calls
-      .filter(([url]) => String(url).includes('/api/users/ben/tweets'))).toHaveLength(2));
+    // Kayıt bitince başarı bildirimi çıkar (sayfa baştan çizilmez).
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Profil başarıyla güncellendi.'));
     expect(document.querySelector('#app').textContent).not.toContain('Fotoğraf yükleniyor...');
     expect(document.querySelector('#app').textContent).not.toContain('Yalnızca JPEG, PNG ve WebP');
   });
