@@ -64,11 +64,8 @@ export async function updateMyProfile(profileData) {
 }
 
 
-export async function uploadAvatar(file) {
-  if (!sessionStorage.getItem('authToken')) {
-    throw new Error('Fotoğraf yüklemek için giriş yapmalısınız.');
-  }
-
+// Profil fotoğrafının türünü ve boyutunu kontrol eder; geçersizse hata fırlatır.
+export function validateAvatarFile(file) {
   if (!file) {
     throw new Error('Lütfen bir fotoğraf seçin.');
   }
@@ -86,6 +83,14 @@ export async function uploadAvatar(file) {
   if (file.size > 4 * 1024 * 1024) {
     throw new Error('Fotoğraf boyutu 4 MB sınırını aşamaz.');
   }
+}
+
+export async function uploadAvatar(file) {
+  if (!sessionStorage.getItem('authToken')) {
+    throw new Error('Fotoğraf yüklemek için giriş yapmalısınız.');
+  }
+
+  validateAvatarFile(file);
 
   const formData = new FormData();
   formData.append('file', file);

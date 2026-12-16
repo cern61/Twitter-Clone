@@ -5,6 +5,7 @@ import {
   getUserTweets,
   updateMyProfile,
   uploadAvatar,
+  validateAvatarFile,
   followUser,
   unfollowUser,
   getUserFollowers,
@@ -200,6 +201,15 @@ export async function loadProfile(username) {
     // Profil fotoğrafı elemanları
     const avatarInput = app.querySelector('#edit-avatar-file');
     const avatarMessage = app.querySelector('#avatar-upload-message');
+    // Yeni dosya seçilince önceki hata ve fotoğraf mesajları temizlenir
+    avatarInput?.addEventListener('change', () => {
+      message.textContent = '';
+      message.style.color = '';
+
+      if (avatarMessage) {
+        avatarMessage.textContent = '';
+      }
+    });
     // Düzenleme formunu aç
     editButton?.addEventListener('click', () => {
       editForm.hidden = false;
@@ -236,18 +246,36 @@ export async function loadProfile(username) {
 
         // Yeni fotoğraf seçilmişse önce Storage'a yükle
         if (avatarFile) {
+          // Geçersiz dosyada yükleniyor yazısı hiç gösterilmez.
+          // Input sıfırlanır ki aynı dosya yeniden seçilebilsin.
+          try {
+            validateAvatarFile(avatarFile);
+          } catch (error) {
+            avatarInput.value = '';
+            throw error;
+          }
+
           if (avatarMessage) {
             avatarMessage.textContent = 'Fotoğraf yükleniyor...';
           }
-          await uploadAvatar(avatarFile);
 
-          // Backend'den kaydedilmiş yeni fotoğraf URL'sini al
-          const updatedProfile = await getUserProfile(username);
+          let isAvatarSaved = false;
 
-          avatarUrl = updatedProfile.avatarUrl;
+          try {
+            await uploadAvatar(avatarFile);
 
-          if (avatarMessage) {
-            avatarMessage.textContent = 'Fotoğraf başarıyla kaydedildi.';
+            // Backend'den kaydedilmiş yeni fotoğraf URL'sini al
+            const updatedProfile = await getUserProfile(username);
+
+            avatarUrl = updatedProfile.avatarUrl;
+            isAvatarSaved = true;
+          } finally {
+            // Başarılı da olsa başarısız da olsa yükleniyor yazısı kalkar
+            if (avatarMessage) {
+              avatarMessage.textContent = isAvatarSaved
+                ? 'Fotoğraf başarıyla kaydedildi.'
+                : '';
+            }
           }
         }
 
