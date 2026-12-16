@@ -383,8 +383,27 @@ export async function loadProfile(username) {
     if (postsContainer) {
       postsContainer.textContent =
         `Gönderiler yüklenemedi: ${error.message}`;
-    } else {
-      app.textContent = `Profil yüklenemedi: ${error.message}`;
+      return;
     }
+
+    // Profil hiç yüklenemedi: sol menü yerinde kalır, mesaj yalnızca
+    // profil alanında gösterilir.
+    let profileSection = app.querySelector('.profile-page');
+
+    if (!profileSection) {
+      app.innerHTML = renderProfileShell(
+        '<section class="profile-page"></section>',
+        isOwnProfile ? 'profile' : ''
+      );
+      profileSection = app.querySelector('.profile-page');
+    }
+
+    const status = document.createElement('p');
+    status.className = 'feed-status';
+    status.textContent = error.status === 404
+      ? 'Bu kullanıcı bulunamadı.'
+      : 'Profil yüklenemedi. Lütfen daha sonra tekrar deneyin.';
+
+    profileSection.replaceChildren(status);
   }
 }
