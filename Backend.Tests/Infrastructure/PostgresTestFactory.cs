@@ -52,6 +52,8 @@ public sealed class PostgresTestFactory : WebApplicationFactory<Program>, IAsync
         builder.UseSetting("Jwt:Issuer", "MaviTwitter");
         builder.UseSetting("Jwt:Audience", "MaviTwitterClient");
         builder.UseSetting("ConnectionStrings:Default", _connectionString);
+        // Testler art arda çok giriş/kayıt isteği atar; istek sınırına takılmasınlar.
+        builder.UseSetting("RateLimiting:Auth:PermitLimit", "10000");
     }
 
     private async Task RunScriptAsync(string sql)

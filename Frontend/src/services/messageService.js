@@ -1,8 +1,9 @@
 import { apiRequest } from './apiClient.js';
+import { isLoggedIn } from './session.js';
 
 // Mesaj API'sine ortak istek: giriş kontrolü ve mesaja özel hata metinleri.
 function messageRequest(path = '', options = {}) {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Mesajlaşmak için giriş yapmalısınız.');
   }
 

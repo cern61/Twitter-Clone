@@ -1,10 +1,12 @@
 import { vi } from 'vitest';
 
 // fetch'i taklit eder: verilen durum kodu ve gövdeyle cevap döner, çağrıları kaydeder.
-export function mockFetch(status, body) {
+// headers: cevap başlıkları (ör. { 'Retry-After': '30' }).
+export function mockFetch(status, body, headers = {}) {
   const fetchMock = vi.fn(async () => ({
     ok: status >= 200 && status < 300,
     status,
+    headers: new Headers(headers),
     json: async () => {
       if (body === undefined) {
         throw new SyntaxError('Boş gövde');

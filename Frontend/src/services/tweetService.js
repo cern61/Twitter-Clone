@@ -1,10 +1,11 @@
 import { apiRequest } from './apiClient.js';
+import { isLoggedIn } from './session.js';
 
 const tweetPath = (tweetId, suffix = '') =>
   `/api/tweets/${encodeURIComponent(tweetId)}${suffix}`;
 
 export async function createTweet(content, parentId = null) {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Gönderi paylaşmak için giriş yapmalısınız.');
   }
 
@@ -24,7 +25,7 @@ export async function createTweet(content, parentId = null) {
 
 
 async function sendTweetAction(tweetId, method) {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Bu işlem için giriş yapmalısınız.');
   }
 
@@ -70,7 +71,7 @@ export async function getTweetReplies(tweetId, cursor = null) {
 
 
 export async function deleteTweet(tweetId) {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Gönderi silmek için giriş yapmalısınız.');
   }
 
@@ -90,7 +91,7 @@ export async function deleteTweet(tweetId) {
 
 // Tek bir gönderiyi getirir. Gönderi yoksa (404) null döner.
 export async function getTweet(tweetId) {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Gönderiyi görmek için giriş yapmalısınız.');
   }
 

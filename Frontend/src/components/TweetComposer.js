@@ -1,4 +1,5 @@
-import { escapeHTML, getCurrentUser, getSafeImageUrl } from '../utils/format.js';
+import { escapeHTML, getSafeImageUrl } from '../utils/format.js';
+import { getCurrentUser } from '../services/session.js';
 
 // maxlength UTF-16 birimi sayar (emoji = 2). Asıl 280 sınırı sayaç ve
 // backend tarafından karakter (rune) bazında uygulanır.

@@ -2,7 +2,8 @@ import { renderSidebar } from '../components/Sidebar.js';
 import { refreshNavBadges } from '../components/NavBadges.js';
 import { icon } from '../components/icons.js';
 import { showToast } from '../components/Toast.js';
-import { formatRelativeTime } from '../utils/format.js';
+import { formatRelativeTime, getSafeImageUrl } from '../utils/format.js';
+import { createPaginatedList } from '../utils/paginatedList.js';
 
 export { formatRelativeTime };
 import {
@@ -11,9 +12,8 @@ import {
   markNotificationRead
 } from '../services/notificationService.js';
 
-let notificationsCursor = null;
-let isLoadingNotifications = false;
-let notificationsRequestId = 0;
+// Bildirimlerin sayfa sayfa yükleme durumu (bkz. getNotificationsList).
+let notificationsList = null;
 
 // Bildirim türüne göre simge ve açıklama.
 const NOTIFICATION_TYPES = {
@@ -48,19 +48,14 @@ function createAvatar(user) {
 
   const name = user?.displayName || user?.username || 'K';
 
-  if (user?.avatarUrl) {
-    try {
-      const imageUrl = new URL(user.avatarUrl);
+  // Geçersiz veya http(s) olmayan adreste harf avatarı gösterilir.
+  const imageUrl = getSafeImageUrl(user?.avatarUrl);
 
-      if (['http:', 'https:'].includes(imageUrl.protocol)) {
-        const image = document.createElement('img');
-        image.src = imageUrl.href;
-        image.alt = name;
-        avatar.appendChild(image);
-      }
-    } catch {
-      // Geçersiz adreste harf avatarı gösterilir.
-    }
+  if (imageUrl) {
+    const image = document.createElement('img');
+    image.src = imageUrl;
+    image.alt = name;
+    avatar.appendChild(image);
   }
 
   if (!avatar.hasChildNodes()) {
@@ -78,7 +73,10 @@ export function createNotificationItem(notification) {
   const isUnread = !notification.readAt;
 
   const item = document.createElement('article');
-  item.className = `notification-item notification-${notification.type}`;
+  // Tür sınıf adına yalnızca bilinen bir değerse eklenir (sunucu verisi sınıf ekleyemesin).
+  item.className = Object.hasOwn(NOTIFICATION_TYPES, notification.type)
+    ? `notification-item notification-${notification.type}`
+    : 'notification-item';
   item.dataset.notificationId = notification.id;
   item.dataset.target = getNotificationTarget(notification);
   item.setAttribute('role', 'link');
@@ -164,8 +162,6 @@ export function createNotificationItem(notification) {
 // =====================================
 
 export function renderNotificationsPage() {
-  notificationsCursor = null;
-
   return `
     <div class="app-layout">
 
@@ -225,102 +221,62 @@ function markItemAsRead(item) {
   item.querySelector('.notification-unread-dot')?.remove();
 }
 
+// Listede zaten olan bildirimleri çıkarır (aynı bildirim iki kez eklenmesin).
+function filterNewNotifications(items, list) {
+  const existingIds = new Set(
+    [...list.querySelectorAll('.notification-item')]
+      .map(item => item.dataset.notificationId)
+  );
+
+  return items.filter(notification => !existingIds.has(String(notification.id)));
+}
+
+function showNotificationsEmpty(list) {
+  const empty = document.createElement('div');
+  empty.className = 'feed-status notifications-empty';
+
+  const title = document.createElement('strong');
+  title.textContent = 'Henüz bildirim yok';
+
+  const description = document.createElement('p');
+  description.textContent =
+    'Biri seni takip ettiğinde, gönderini beğendiğinde veya yanıtladığında burada göreceksin.';
+
+  empty.append(title, description);
+  list.appendChild(empty);
+}
+
+// Bildirim listesi. Sayfa yeniden çizildiyse (yeni #notifications-list) yeni bir liste
+// oluşturulur; böylece cursor baştan başlar ve eski istekler yok sayılır.
+function getNotificationsList(list) {
+  if (notificationsList?.container !== list) {
+    notificationsList = createPaginatedList({
+      container: list,
+      moreButton: document.querySelector('#load-more-notifications'),
+      fetchPage: getNotifications,
+      filterItems: filterNewNotifications,
+      renderItems: items => items.forEach(notification => {
+        list.appendChild(createNotificationItem(notification));
+      }),
+      itemSelector: '.notification-item',
+      renderEmpty: showNotificationsEmpty,
+      renderLoading: target => { target.textContent = 'Bildirimler yükleniyor...'; },
+      errorPrefix: 'Bildirimler yüklenemedi',
+      moreButtonText: 'Daha Fazla Bildirim Yükle',
+      onLoaded: updateMarkAllButton
+    });
+  }
+
+  return notificationsList;
+}
+
 // Bildirimleri backend'den yükler.
 export async function loadNotifications(loadMore = false) {
   const list = document.querySelector('#notifications-list');
-  const moreButton = document.querySelector('#load-more-notifications');
 
   if (!list) return;
 
-  if (loadMore && (isLoadingNotifications || !notificationsCursor)) return;
-
-  const requestId = ++notificationsRequestId;
-  const isStale = () =>
-    requestId !== notificationsRequestId || !list.isConnected;
-
-  isLoadingNotifications = true;
-
-  if (!loadMore) {
-    notificationsCursor = null;
-    list.textContent = 'Bildirimler yükleniyor...';
-  }
-
-  if (moreButton) {
-    moreButton.disabled = true;
-    moreButton.textContent = 'Yükleniyor...';
-  }
-
-  try {
-    const page = await getNotifications(loadMore ? notificationsCursor : null);
-
-    if (isStale()) return;
-
-    if (!loadMore) {
-      list.replaceChildren();
-    }
-
-    list.querySelector('.feed-status')?.remove();
-
-    // Aynı bildirimin iki kez eklenmesini engelle.
-    const existingIds = new Set(
-      [...list.querySelectorAll('.notification-item')]
-        .map(item => item.dataset.notificationId)
-    );
-
-    page.items
-      .filter(notification => !existingIds.has(String(notification.id)))
-      .forEach(notification => {
-        list.appendChild(createNotificationItem(notification));
-      });
-
-    if (!list.querySelector('.notification-item')) {
-      const empty = document.createElement('div');
-      empty.className = 'feed-status notifications-empty';
-
-      const title = document.createElement('strong');
-      title.textContent = 'Henüz bildirim yok';
-
-      const description = document.createElement('p');
-      description.textContent =
-        'Biri seni takip ettiğinde, gönderini beğendiğinde veya yanıtladığında burada göreceksin.';
-
-      empty.append(title, description);
-      list.appendChild(empty);
-    }
-
-    notificationsCursor = page.nextCursor ?? null;
-
-    if (moreButton) {
-      moreButton.hidden = !notificationsCursor;
-    }
-
-    updateMarkAllButton();
-
-  } catch (error) {
-    if (isStale()) return;
-
-    const message = document.createElement('p');
-    message.className = 'feed-status';
-    message.textContent = `Bildirimler yüklenemedi: ${error.message}`;
-
-    list.querySelector('.feed-status')?.remove();
-
-    if (loadMore) {
-      list.appendChild(message);
-    } else {
-      list.replaceChildren(message);
-    }
-
-  } finally {
-    if (requestId === notificationsRequestId) {
-      isLoadingNotifications = false;
-
-      if (moreButton?.isConnected) {
-        moreButton.disabled = false;
-        moreButton.textContent = 'Daha Fazla Bildirim Yükle';
-      }
-    }
-  }
+  await getNotificationsList(list).load(loadMore);
 }
 
 // Sayfa olaylarını bağlar ve ilk yüklemeyi yapar.

@@ -1,4 +1,5 @@
 import { apiRequest } from './apiClient.js';
+import { isLoggedIn, updateSessionUser } from './session.js';
 
 export async function getUserProfile(username) {
   if (!username || !username.trim()) {
@@ -36,30 +37,35 @@ export async function getUserTweets(username, cursor = null) {
 }
 
 export async function updateMyProfile(profileData) {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Profil düzenlemek için giriş yapmalısınız.');
   }
 
-  return apiRequest('/api/users/me', {
+  const changes = {
+    displayName: profileData.displayName,
+    bio: profileData.bio || null,
+    location: profileData.location || null,
+    website: profileData.website || null,
+    avatarUrl: profileData.avatarUrl || null
+  };
+
+  const data = await apiRequest('/api/users/me', {
     method: 'PUT',
-    body: {
-      displayName: profileData.displayName,
-      bio: profileData.bio || null,
-      location: profileData.location || null,
-      website: profileData.website || null,
-      avatarUrl: profileData.avatarUrl || null
-    },
+    body: changes,
     networkError: 'Profil güncellenirken sunucuya bağlanılamadı.',
     errorPrefix: 'Profil güncellenemedi.'
   });
+
+  // Sol menüdeki kullanıcı kartı güncel bilgiyi göstersin.
+  // Sunucu güncel profili döndürürse o, döndürmezse gönderilen alanlar kullanılır.
+  updateSessionUser(data?.username ? data : changes);
+
+  return data;
 }
 
 
-export async function uploadAvatar(file) {
-  if (!sessionStorage.getItem('authToken')) {
-    throw new Error('Fotoğraf yüklemek için giriş yapmalısınız.');
-  }
-
+// Profil fotoğrafının türünü ve boyutunu kontrol eder; geçersizse hata fırlatır.
+export function validateAvatarFile(file) {
   if (!file) {
     throw new Error('Lütfen bir fotoğraf seçin.');
   }
@@ -77,6 +83,14 @@ export async function uploadAvatar(file) {
   if (file.size > 4 * 1024 * 1024) {
     throw new Error('Fotoğraf boyutu 4 MB sınırını aşamaz.');
   }
+}
+
+export async function uploadAvatar(file) {
+  if (!isLoggedIn()) {
+    throw new Error('Fotoğraf yüklemek için giriş yapmalısınız.');
+  }
+
+  validateAvatarFile(file);
 
   const formData = new FormData();
   formData.append('file', file);
@@ -130,7 +144,7 @@ export async function getUserFollowing(username) {
 }
 
 async function changeFollowStatus(username, method) {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Bu işlem için giriş yapmalısınız.');
   }
 
@@ -153,7 +167,7 @@ export function unfollowUser(username) {
 
 
 export async function getUserSuggestions() {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Önerilen kullanıcıları görmek için giriş yapmalısınız.');
   }
 

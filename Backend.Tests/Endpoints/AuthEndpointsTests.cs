@@ -148,6 +148,9 @@ public class AuthTestFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Default",
             "Host=127.0.0.1;Port=1;Database=test;Username=test;Password=test");
 
+        // Testler art arda çok giriş/kayıt isteği atar; istek sınırına takılmasınlar.
+        builder.UseSetting("RateLimiting:Auth:PermitLimit", "10000");
+
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<DbContextOptions<AppDbContext>>();

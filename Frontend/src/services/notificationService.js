@@ -1,8 +1,9 @@
 import { apiRequest } from './apiClient.js';
+import { isLoggedIn } from './session.js';
 
 // Bildirimler yalnızca giriş yapmış kullanıcıya aittir.
 function notificationRequest(path = '', options = {}) {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Bildirimleri görmek için giriş yapmalısınız.');
   }
 

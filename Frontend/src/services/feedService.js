@@ -1,4 +1,5 @@
 import { apiRequest } from './apiClient.js';
+import { isLoggedIn } from './session.js';
 
 export async function getPublicFeed(cursor = null) {
   const data = await apiRequest('/api/feed/public', {
@@ -14,7 +15,7 @@ export async function getPublicFeed(cursor = null) {
 }
 
 export async function getHomeFeed(cursor = null) {
-  if (!sessionStorage.getItem('authToken')) {
+  if (!isLoggedIn()) {
     throw new Error('Kişiselleştirilmiş akış için giriş yapmalısınız.');
   }
 
