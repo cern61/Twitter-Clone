@@ -54,3 +54,7 @@ export function escapeHTML(value) {
     "'": '&#39;'
   })[character]);
 }
+
+// Kullanıcı adları backend'de harfe duyarsızdır (citext).
+export const isSameUsername = (a, b) =>
+  String(a || '').toLowerCase() === String(b || '').toLowerCase();
