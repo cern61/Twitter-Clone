@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../src/services/apiClient.js';
+import { loginUser } from '../../src/services/authService.js';
+import { bindLoginForm, bindRegisterForm } from '../../src/controllers/authController.js';
+import { renderLoginPage } from '../../src/pages/LoginPage.js';
+import { renderRegisterPage } from '../../src/pages/RegisterPage.js';
 import { lastRequest, login, mockFetch, mockNetworkError } from '../helpers.js';
 
 describe('apiRequest', () => {
@@ -186,6 +190,65 @@ describe('apiRequest', () => {
       mockFetch(503, undefined);
 
       await expect(apiRequest('/api/x')).rejects.toThrow('İşlem başarısız. HTTP 503');
+    });
+  });
+
+  describe('429 (çok fazla istek)', () => {
+    const message = 'Çok fazla deneme yaptınız. Lütfen biraz bekleyip tekrar deneyin.';
+    const problem = { status: 429, title: 'Too Many Requests' };
+
+    it('sunucunun mesajı yerine Türkçe uyarıyı gösterir; hata nesnesinde status 429', async () => {
+      mockFetch(429, problem);
+
+      const error = await apiRequest('/api/x').catch(e => e);
+
+      expect(error.message).toBe(message);
+      expect(error.status).toBe(429);
+    });
+
+    it('Retry-After geldiyse kaç saniye sonra deneneceğini ekler', async () => {
+      mockFetch(429, problem, { 'Retry-After': '42' });
+
+      await expect(apiRequest('/api/x')).rejects.toThrow(`${message} (42 saniye sonra)`);
+    });
+
+    it('Retry-After sayı değilse (ör. tarih) süre eklemez', async () => {
+      mockFetch(429, problem, { 'Retry-After': 'Wed, 16 Dec 2026 10:00:00 GMT' });
+
+      const error = await apiRequest('/api/x').catch(e => e);
+      expect(error.message).toBe(message);
+    });
+
+    it('girişte 429 oturum açmaz ve oturumu kapatmaz', async () => {
+      login('eski-token');
+      mockFetch(429, problem, { 'Retry-After': '30' });
+
+      await expect(loginUser({ login: 'ali', password: 'yanlis' }))
+        .rejects.toThrow(`${message} (30 saniye sonra)`);
+      expect(sessionStorage.getItem('authToken')).toBe('eski-token');
+      expect(window.location.hash).toBe('#home');
+    });
+
+    it('mesaj giriş ve kayıt formlarında diğer hataların göründüğü yerde görünür', async () => {
+      mockFetch(429, problem, { 'Retry-After': '30' });
+
+      document.body.innerHTML = renderLoginPage();
+      bindLoginForm();
+      document.querySelector('#login-identifier').value = 'ali';
+      document.querySelector('#login-password').value = 'yanlis';
+      document.querySelector('#login-form').dispatchEvent(new Event('submit', { cancelable: true }));
+      await vi.waitFor(() => expect(document.querySelector('#login-message').textContent)
+        .toBe(`${message} (30 saniye sonra)`));
+
+      document.body.innerHTML = renderRegisterPage();
+      bindRegisterForm();
+      document.querySelector('#register-username').value = 'ali_test';
+      document.querySelector('#register-display-name').value = 'Ali';
+      document.querySelector('#register-email').value = 'ali@example.com';
+      document.querySelector('#register-password').value = 'Test12345!';
+      document.querySelector('#register-form').dispatchEvent(new Event('submit', { cancelable: true }));
+      await vi.waitFor(() => expect(document.querySelector('#register-message').textContent)
+        .toBe(`${message} (30 saniye sonra)`));
     });
   });
 

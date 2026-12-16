@@ -2,6 +2,18 @@ import { getToken, handleUnauthorized } from './session.js';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
+const TOO_MANY_REQUESTS_MESSAGE =
+  'Çok fazla deneme yaptınız. Lütfen biraz bekleyip tekrar deneyin.';
+
+// 429 (istek sınırı aşıldı) mesajı; sunucu Retry-After gönderdiyse süre eklenir.
+function getTooManyRequestsMessage(response) {
+  const seconds = Number.parseInt(response.headers?.get?.('Retry-After') ?? '', 10);
+
+  return seconds > 0
+    ? `${TOO_MANY_REQUESTS_MESSAGE} (${seconds} saniye sonra)`
+    : TOO_MANY_REQUESTS_MESSAGE;
+}
+
 // Backend hata cevabından kullanıcıya gösterilecek mesajı çıkarır.
 // Öncelik: doğrulama hataları > detail > title > message > HTTP kodu.
 function getErrorMessage(data, status, errorPrefix) {
@@ -94,7 +106,9 @@ export async function apiRequest(path, {
     : await response.json().catch(() => null);
 
   if (!response.ok) {
-    const error = new Error(getErrorMessage(data, response.status, errorPrefix));
+    const error = new Error(response.status === 429
+      ? getTooManyRequestsMessage(response)
+      : getErrorMessage(data, response.status, errorPrefix));
     // Servisler duruma göre karar verebilsin (ör. 404 → null).
     error.status = response.status;
     throw error;

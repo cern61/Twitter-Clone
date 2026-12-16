@@ -10,6 +10,9 @@ namespace Backend.Endpoints;
 
 public static partial class AuthEndpoints
 {
+    // Program.cs'te tanımlanan istek sınırı politikasının adı.
+    public const string RateLimitPolicy = "auth";
+
     [GeneratedRegex("^[A-Za-z0-9_]{3,15}$", RegexOptions.CultureInvariant)]
     private static partial Regex UsernamePattern();
 
@@ -18,7 +21,9 @@ public static partial class AuthEndpoints
 
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/auth").WithTags("Authentication");
+        var group = endpoints.MapGroup("/api/auth")
+            .WithTags("Authentication")
+            .RequireRateLimiting(RateLimitPolicy);
         group.MapPost("/register", RegisterAsync);
         group.MapPost("/login", LoginAsync);
         return endpoints;
