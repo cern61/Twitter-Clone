@@ -1,5 +1,6 @@
 import { renderSidebar } from '../components/Sidebar.js';
 import { icon } from '../components/icons.js';
+import { escapeHTML, getSafeImageUrl, getSafeLinkUrl } from '../utils/format.js';
 
 // Profil içeriğini sol menülü ortak yerleşime yerleştirir.
 export function renderProfileShell(content, activePage = '') {
@@ -13,34 +14,6 @@ export function renderProfileShell(content, activePage = '') {
   `;
 }
 
-function escapeHTML(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (character) => {
-    const entities = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    };
-
-    return entities[character];
-  });
-}
-
-function getSafeURL(value) {
-  if (!value) return '';
-
-  try {
-    const url = new URL(value);
-
-    return ['http:', 'https:'].includes(url.protocol)
-      ? url.href
-      : '';
-  } catch {
-    return '';
-  }
-}
-
 export function renderProfilePage(profile = {}) {
   const displayName = profile.displayName || 'Kullanıcı';
   const username = (profile.username || 'kullanici').replace(/^@/, '');
@@ -50,8 +23,9 @@ export function renderProfilePage(profile = {}) {
   const followerCount = Math.max(0, Number(profile.followerCount) || 0);
   const followingCount = Math.max(0, Number(profile.followingCount) || 0);
 
-  const websiteURL = getSafeURL(profile.website);
-  const avatarURL = getSafeURL(profile.avatarUrl);
+  // Web sitesi yalnızca http(s) ise bağlantı olur; "javascript:" gibi adresler gösterilmez.
+  const websiteURL = getSafeLinkUrl(profile.website);
+  const avatarURL = getSafeImageUrl(profile.avatarUrl);
 
   const avatarHTML = avatarURL
     ? `<img src="${escapeHTML(avatarURL)}" alt="${escapeHTML(displayName)}">`

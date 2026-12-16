@@ -31,17 +31,28 @@ export function formatFullDate(value) {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('tr-TR');
 }
 
-// Yalnızca http(s) adreslerine izin verir; aksi halde boş döner.
-export function getSafeImageUrl(value) {
+// Yalnızca tam http(s) adreslerine izin verir; "javascript:", "data:" gibi
+// adreslerde ve geçersiz değerlerde boş döner.
+function getSafeHttpUrl(value) {
   if (!value) return '';
 
   try {
-    const url = new URL(value);
+    const url = new URL(String(value));
 
     return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
   } catch {
     return '';
   }
+}
+
+// Resim adresleri (img src) için.
+export function getSafeImageUrl(value) {
+  return getSafeHttpUrl(value);
+}
+
+// Bağlantı adresleri (a href) için; boş dönerse bağlantı hiç gösterilmemeli.
+export function getSafeLinkUrl(value) {
+  return getSafeHttpUrl(value);
 }
 
 // HTML şablonlarına girecek metni güvenli hâle getirir.

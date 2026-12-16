@@ -1,7 +1,7 @@
 // Mesajlar sayfasındaki sohbet listesini çizer; arama kutusundaki metne göre süzer.
 // Bir sohbet seçilince onSelect(username) çağrılır.
 import { messagesState } from '../../controllers/messagesState.js';
-import { isSameUsername } from '../../utils/format.js';
+import { getSafeImageUrl, isSameUsername } from '../../utils/format.js';
 
 export function renderConversationList({ onSelect } = {}) {
   const container = document.querySelector(
@@ -86,20 +86,14 @@ function renderConversationItem(conversation, onSelect) {
 
   avatar.className = 'conversation-avatar';
 
-  if (user.avatarUrl) {
+  // Geçersiz veya http(s) olmayan avatar adresinde harf gösterilir.
+  const imageUrl = getSafeImageUrl(user.avatarUrl);
+
+  if (imageUrl) {
     const image = document.createElement('img');
-
-    try {
-      const imageUrl = new URL(user.avatarUrl);
-
-      if (['http:', 'https:'].includes(imageUrl.protocol)) {
-        image.src = imageUrl.href;
-        image.alt = user.displayName || username;
-        avatar.appendChild(image);
-      }
-    } catch {
-      // Geçersiz avatar adresinde harf gösterilir.
-    }
+    image.src = imageUrl;
+    image.alt = user.displayName || username;
+    avatar.appendChild(image);
   }
 
   if (!avatar.hasChildNodes()) {

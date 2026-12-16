@@ -8,6 +8,7 @@ import {
 } from '../services/profileService.js';
 import { renderTweetList, filterVisibleTweets } from '../components/TweetList.js';
 import { app, countCharacters } from '../utils/dom.js';
+import { getSafeImageUrl } from '../utils/format.js';
 import { showToast } from '../components/Toast.js';
 
 let homeFeedCursor = null;
@@ -192,20 +193,14 @@ export async function loadUserSuggestions() {
       const displayName = user.displayName || 'Kullanıcı';
       avatar.textContent = displayName.trim().charAt(0).toUpperCase();
 
-      if (user.avatarUrl) {
+      // Geçersiz veya http(s) olmayan fotoğraf adresinde harf avatarı gösterilir.
+      const imageUrl = getSafeImageUrl(user.avatarUrl);
+
+      if (imageUrl) {
         const image = document.createElement('img');
-
-        try {
-          const imageUrl = new URL(user.avatarUrl);
-
-          if (['http:', 'https:'].includes(imageUrl.protocol)) {
-            image.src = imageUrl.href;
-            image.alt = displayName;
-            avatar.replaceChildren(image);
-          }
-        } catch {
-          // Geçersiz fotoğraf adresinde harf avatarı gösterilir.
-        }
+        image.src = imageUrl;
+        image.alt = displayName;
+        avatar.replaceChildren(image);
       }
 
       const info = document.createElement('div');

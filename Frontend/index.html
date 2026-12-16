@@ -2,6 +2,17 @@
 <html lang="tr">
   <head>
     <meta charset="UTF-8" />
+    <!--
+      İçerik Güvenlik Politikası (XSS'e karşı ek koruma):
+      - Script yalnızca kendi dosyalarımızdan; satır içi script ve eval çalışmaz.
+      - API isteği yalnızca kendi adresimize ve backend'e (VITE_API_BASE_URL, .env'den).
+      - Resim yalnızca kendi adresimizden ve Supabase Storage'dan (profil fotoğrafları).
+      Geliştirme modunda vite.config.js stil ve HMR için kuralı genişletir.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://*.supabase.co; connect-src 'self' %VITE_API_BASE_URL%; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Twitter Clone</title>

@@ -2,7 +2,7 @@ import { renderSidebar } from '../components/Sidebar.js';
 import { refreshNavBadges } from '../components/NavBadges.js';
 import { icon } from '../components/icons.js';
 import { showToast } from '../components/Toast.js';
-import { formatRelativeTime } from '../utils/format.js';
+import { formatRelativeTime, getSafeImageUrl } from '../utils/format.js';
 
 export { formatRelativeTime };
 import {
@@ -48,19 +48,14 @@ function createAvatar(user) {
 
   const name = user?.displayName || user?.username || 'K';
 
-  if (user?.avatarUrl) {
-    try {
-      const imageUrl = new URL(user.avatarUrl);
+  // Geçersiz veya http(s) olmayan adreste harf avatarı gösterilir.
+  const imageUrl = getSafeImageUrl(user?.avatarUrl);
 
-      if (['http:', 'https:'].includes(imageUrl.protocol)) {
-        const image = document.createElement('img');
-        image.src = imageUrl.href;
-        image.alt = name;
-        avatar.appendChild(image);
-      }
-    } catch {
-      // Geçersiz adreste harf avatarı gösterilir.
-    }
+  if (imageUrl) {
+    const image = document.createElement('img');
+    image.src = imageUrl;
+    image.alt = name;
+    avatar.appendChild(image);
   }
 
   if (!avatar.hasChildNodes()) {
@@ -78,7 +73,10 @@ export function createNotificationItem(notification) {
   const isUnread = !notification.readAt;
 
   const item = document.createElement('article');
-  item.className = `notification-item notification-${notification.type}`;
+  // Tür sınıf adına yalnızca bilinen bir değerse eklenir (sunucu verisi sınıf ekleyemesin).
+  item.className = Object.hasOwn(NOTIFICATION_TYPES, notification.type)
+    ? `notification-item notification-${notification.type}`
+    : 'notification-item';
   item.dataset.notificationId = notification.id;
   item.dataset.target = getNotificationTarget(notification);
   item.setAttribute('role', 'link');
