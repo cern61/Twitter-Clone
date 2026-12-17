@@ -4,7 +4,7 @@ import { login } from '../helpers.js';
 // Ana sayfa akışının sayfa sayfa yüklenmesi (loadHomeFeed ve "Daha Fazla Gönderi Yükle").
 // feedService taklit edilir; kartlar gerçek TweetList ile çizilir.
 
-vi.mock('../../src/services/feedService.js', () => ({ getHomeFeed: vi.fn() }));
+vi.mock('../../src/services/feedService.js', () => ({ getHomeFeed: vi.fn(), getPublicFeed: vi.fn() }));
 vi.mock('../../src/services/profileService.js', () => ({
   followUser: vi.fn(),
   getUserSuggestions: vi.fn(async () => [])
@@ -12,14 +12,16 @@ vi.mock('../../src/services/profileService.js', () => ({
 vi.mock('../../src/components/NavBadges.js', () => ({ refreshNavBadges: vi.fn() }));
 
 let getHomeFeed;
+let getPublicFeed;
 let initHomePage;
 let loadHomeFeed;
+let HOME_FEED_MODE_KEY;
 
 // dom.js, #app elemanını modül yüklenirken aradığı için önce oluşturulur.
 beforeAll(async () => {
   document.body.innerHTML = '<div id="app"></div>';
-  ({ getHomeFeed } = await import('../../src/services/feedService.js'));
-  ({ initHomePage, loadHomeFeed } = await import('../../src/controllers/homeController.js'));
+  ({ getHomeFeed, getPublicFeed } = await import('../../src/services/feedService.js'));
+  ({ initHomePage, loadHomeFeed, HOME_FEED_MODE_KEY } = await import('../../src/controllers/homeController.js'));
 });
 
 const author = { id: 'u1', username: 'ali', displayName: 'Ali' };
@@ -54,6 +56,7 @@ beforeEach(() => {
   sessionStorage.clear();
   login('abc');
   getHomeFeed.mockReset();
+  getPublicFeed.mockReset();
 });
 
 describe('ana sayfa akışı: ilk yükleme', () => {
@@ -74,9 +77,24 @@ describe('ana sayfa akışı: ilk yükleme', () => {
     expect(statusText()).toBeUndefined();
   });
 
-  it('gönderi yoksa "Henüz gönderi bulunmuyor." görünür', async () => {
+  it('takip edilenlerde gönderi yoksa Keşfet sekmesine yönlendiren mesaj görünür', async () => {
     await openHome(page([]));
 
+    expect(feed().children).toHaveLength(1);
+    expect(statusText()).toBe(
+      'Takip ettiğin kişilerin gönderisi yok. Keşfet sekmesinden yeni gönderilere göz atabilirsin.'
+    );
+    expect(more().hidden).toBe(true);
+  });
+
+  it('Keşfet sekmesinde gönderi yoksa "Henüz gönderi bulunmuyor." görünür', async () => {
+    sessionStorage.setItem(HOME_FEED_MODE_KEY, 'public');
+    getPublicFeed.mockResolvedValueOnce(page([]));
+    initHomePage();
+    await flush();
+
+    expect(getPublicFeed).toHaveBeenCalledWith(null);
+    expect(getHomeFeed).not.toHaveBeenCalled();
     expect(feed().children).toHaveLength(1);
     expect(statusText()).toBe('Henüz gönderi bulunmuyor.');
     expect(more().hidden).toBe(true);
