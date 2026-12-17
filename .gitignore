@@ -3,3 +3,8 @@
 .vs/
 *.user
 *.suo
+
+# Test kapsama ve SonarQube çıktıları
+TestResults/
+.sonarqube/
+Frontend/coverage/

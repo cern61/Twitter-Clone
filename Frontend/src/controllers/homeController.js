@@ -252,8 +252,9 @@ export function bindFeedTabs() {
 // Ana sayfa: sayfayı çizer, önerileri ve akışı yükler.
 export function initHomePage() {
   app.innerHTML = renderHomePage();
-  refreshNavBadges();
-  loadUserSuggestions();
+  // Bu fonksiyonlar hatalarını kendi içinde yakalar; dönen Promise bilerek beklenmiyor.
+  void refreshNavBadges();
+  void loadUserSuggestions();
   bindTweetComposer();
   bindFeedTabs();
   bindUserSearch(app);
@@ -261,8 +262,8 @@ export function initHomePage() {
   const moreButton = app.querySelector('#load-more-tweets');
 
   moreButton?.addEventListener('click', () => {
-    loadHomeFeed(true);
+    void loadHomeFeed(true);
   });
 
-  loadHomeFeed();
+  void loadHomeFeed();
 }

@@ -34,7 +34,8 @@ export async function loadProfile(username) {
 
     // Profil arayüzünü oluştur
     app.innerHTML = renderProfilePage({ ...profile, isOwnProfile });
-    refreshNavBadges();
+    // Bu fonksiyonlar hatalarını kendi içinde yakalar; dönen Promise bilerek beklenmiyor.
+    void refreshNavBadges();
 
     // Parçaların ortak bilgisi; profil kaydedilince context.profile güncellenir.
     const context = {

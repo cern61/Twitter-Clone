@@ -51,7 +51,8 @@ export function renderApp() {
       return;
     }
 
-    loadProfile(username);
+    // Bu fonksiyonlar hatalarını kendi içinde yakalar; dönen Promise bilerek beklenmiyor.
+    void loadProfile(username);
     return;
   }
 
@@ -69,7 +70,7 @@ export function renderApp() {
       tweetId = '';
     }
 
-    loadTweetDetail(tweetId);
+    void loadTweetDetail(tweetId);
     return;
   }
 
@@ -88,15 +89,15 @@ export function renderApp() {
       if (!requireAuth()) return;
 
       app.innerHTML = renderMessagesPage();
-      refreshNavBadges();
-      loadConversations();
+      void refreshNavBadges();
+      void loadConversations();
       break;
 
     case '#notifications':
       if (!requireAuth()) return;
 
       app.innerHTML = renderNotificationsPage();
-      refreshNavBadges();
+      void refreshNavBadges();
       initNotificationsPage();
       break;
 

@@ -49,7 +49,8 @@ function markConversationRead(username) {
     .filter(item => isSameUsername(item.user?.username, username))
     .forEach(item => { item.unreadCount = 0; });
   renderList();
-  refreshNavBadges();
+  // Bu fonksiyonlar hatalarını kendi içinde yakalar; dönen Promise bilerek beklenmiyor.
+  void refreshNavBadges();
 }
 
 // Sohbet listesini sessizce yeniler: hata olursa ekrandaki liste kalır,

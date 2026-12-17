@@ -17,7 +17,8 @@ export async function loadTweetDetail(tweetId) {
   const currentHash = window.location.hash;
 
   app.innerHTML = renderTweetDetailPage();
-  refreshNavBadges();
+  // Bu fonksiyonlar hatalarını kendi içinde yakalar; dönen Promise bilerek beklenmiyor.
+  void refreshNavBadges();
 
   const container = app.querySelector('#tweet-detail');
 

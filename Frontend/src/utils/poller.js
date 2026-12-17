@@ -30,7 +30,7 @@ export function createPoller({ task, intervalMs, isActive = () => true }) {
   }
 
   function onVisibilityChange() {
-    if (!document.hidden) tick();
+    if (!document.hidden) void tick();
   }
 
   function start() {

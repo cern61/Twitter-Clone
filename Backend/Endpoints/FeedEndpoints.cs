@@ -29,7 +29,7 @@ public static class FeedEndpoints
 
         if (cursor is not null && parsedCursor is null)
         {
-            return InvalidCursor();
+            return ApiHelpers.InvalidCursor();
         }
 
         // Önce silinmiş gönderileri ve yanıtları filtrele.
@@ -70,7 +70,7 @@ public static class FeedEndpoints
 
         if (cursor is not null && parsedCursor is null)
         {
-            return InvalidCursor();
+            return ApiHelpers.InvalidCursor();
         }
 
         var userId = ApiHelpers.CurrentUserId(context);
@@ -106,11 +106,4 @@ public static class FeedEndpoints
         );
     }
 
-    private static IResult InvalidCursor() =>
-        Results.ValidationProblem(
-            new Dictionary<string, string[]>
-            {
-                ["cursor"] = ["Cursor biçimi geçersiz."]
-            }
-        );
 }
