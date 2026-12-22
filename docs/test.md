@@ -104,6 +104,19 @@ Servisler gerçek backend'e gitmez; `fetch` taklit edilir (mock), `sessionStorag
 - **Frontend** — CI'da ESLint, Vitest, üretim derlemesi ve CSP yer tutucu kontrolü geçti. Aynı sürümün yerel Vitest çalışmasında 32 dosyada 415 test geçti. V8 satır kapsamı %91,84. SonarQube'a LCOV aktarıldı.
 - **Veritabanı** — CI'da 11 Python birim testi ve geçici PostgreSQL kontrolleri çalıştı. `database-python-coverage` çıktısına göre 139 satırın 134'ü, 36 dalın 31'i kapsandı. coverage.py toplamı %94,29. Bu değer [Python test aracını](database.md#python-test-aracının-kapsamı) ölçer. SQL betiklerinin kapsam yüzdesi değildir.
 
+### 23 Aralık 2026 · Birleşik sürüm kontrolü
+
+[PR #39](https://github.com/cern61/Twitter-Clone/pull/39) (`f74637f`),
+[PR #40](https://github.com/cern61/Twitter-Clone/pull/40) (`3f792cd`) ve
+[PR #41](https://github.com/cern61/Twitter-Clone/pull/41) (`87e27ea`)
+yerelde `19d1676` üzerinde birlikte doğrulandı. Bu ölçüm, üç PR'ın
+GitHub'da birleştiği veya 002'nin ortak veritabanına uygulandığı anlamına gelmez.
+
+- Temiz kurulum ve eski sürümden yükseltme aynı şemayı verdi. Çakışan adla yükseltme reddedildi. Eksik veya farklı tanımlanmış altı indeks senaryosu yakalandı.
+- Python kapsamı yeniden ölçüldü. 11 birim testi ve geçici PostgreSQL kontrolleri geçti. 160 satırın 153'ü ve 44 dalın 38'i kapsandı (**%93,63**).
+- Backend, Backend.Tests ve Frontend klasörlerinde `19d1676` ile fark olmadığı doğrulandı. Bu nedenle bu sürümün backend ve frontend kapsam verileri yeniden kullanıldı. Release derlemesinde uyarı veya hata yoktu.
+- SonarQube Quality Gate geçti. Reliability, Security ve Maintainability A. Genel kapsam %87,9, satır kapsamı %91,1 ve dal kapsamı %81,4. Bug, güvenlik açığı, code smell ve security hotspot sayıları sıfır. Kod tekrarı %0,0.
+
 ### Sınırlar ve takip
 
 - [Manuel testlerde](test-plan.md) 23 senaryo geçti. Ek kontrolde `#profile/search` ve `#profile/suggestions` için yanlış hata mesajı gözlendi. Kayıtta bu adların reddedilmesi, elle girilen bağlantıların doğru mesajı gösterdiğini kanıtlamaz.
