@@ -1,0 +1,12 @@
+[run]
+branch = True
+relative_files = True
+include = database/tests/run.py
+data_file = TestResults/.coverage
+
+[report]
+show_missing = True
+precision = 2
+
+[xml]
+output = TestResults/python-coverage.xml
