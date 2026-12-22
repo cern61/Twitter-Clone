@@ -37,7 +37,8 @@ export async function setupProfilePosts(container, context) {
   const loadProfileTweets = (loadMore = false) => postsList.load(loadMore);
 
   moreProfileButton?.addEventListener('click', () => {
-    loadProfileTweets(true);
+    // postsList.load hatalarını kendi içinde yakalayıp listeye yazar; dönen Promise bilerek beklenmiyor.
+    void loadProfileTweets(true);
   });
 
   await loadProfileTweets();
