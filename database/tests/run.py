@@ -7,6 +7,8 @@ import socket
 import subprocess
 import tempfile
 
+import concurrency
+
 DB = Path(__file__).resolve().parents[1]
 TESTS = DB / "tests"
 BASE = "4ddedf1c4f350442e43d8934b409b9e6e8f4fafe"
@@ -62,6 +64,7 @@ def check(env):
         expect_rejection(db, "seed_mesaj_bildirim.sql", "messages veya notifications boş değil")
         sql(db, "-f", TESTS / "integrity.sql", "-f", TESTS / "constraints.sql")
         print(f"OK: {db} integrity + constraints", flush=True)
+    concurrency.check(env)
     sql("fresh", "-f", TESTS / "plans.sql")
 
 

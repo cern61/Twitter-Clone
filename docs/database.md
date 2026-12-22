@@ -44,9 +44,15 @@ python database/tests/run.py
 3. [Kısıt testleri](../database/tests/constraints.sql) 20 hatalı yazmanın beklenen kısıtla reddedildiğini doğrular. Ayrıca soft delete sonrasında yanıtın korunduğunu, fiziksel silmede ilişkili yanıtın kaldırıldığını sınar.
 4. [Sorgu planlarını](database-performance.md) ölçer. Bu kontroller Docker gerektirmez. HTTP üzerinden PostgreSQL testleri ayrıca Testcontainers ile çalışır.
 
+### Eş zamanlı yazmalar
+
+[Eşzamanlılık testi](../database/tests/concurrency.py) geçici veritabanında iki ayrı PostgreSQL oturumu açar. İlk oturum kaydı ekler ve ikinci oturumun gerçekten kilit beklediğini `pg_blocking_pids` ile doğrulamadan işlemi tamamlamaz. Zaman aşımı testi başarısız kılar.
+
+Harf farkıyla yinelenen kullanıcı adı, beğeni ve takip işlemlerinde ikinci yazma beklenen benzersizlik kısıtına takılmalıdır. Aynı takip bildirimi iki kez yazıldığında `ON CONFLICT DO NOTHING` tek kayıt bırakmalıdır. Geçersiz bir bildirimle aynı işlemdeki beğeninin geri alındığı ayrı oturumdan kontrol edilir. Bu deney SQL işlemlerini sınar. HTTP yanıt kodları ayrıca entegrasyon testlerinde değerlendirilir.
+
 ## Python test aracının kapsamı
 
-CI, [altı hata senaryosunu](../database/tests/test_run.py) ve gerçek PostgreSQL çalışmasını aynı raporda birleştirir. Birim testleri sunucunun açılamamasını, hata sonrası temizliği, şema farkını ve beklenmedik örnek veri sonuçlarını denetler. Başarılı kurulumlar geçici PostgreSQL üzerinde çalışır. Bu ölçüm `run.py` satırlarını ve dallarını kapsar. SQL kuralları ayrıca bütünlük ve kısıt testleriyle doğrulanır.
+CI, [altı hata senaryosunu](../database/tests/test_run.py) ve gerçek PostgreSQL çalışmasını aynı raporda birleştirir. Birim testleri sunucunun açılamamasını, hata sonrası temizliği, şema farkını ve beklenmedik örnek veri sonuçlarını denetler. Başarılı kurulumlar geçici PostgreSQL üzerinde çalışır. Bu ölçüm `run.py` ve `concurrency.py` satırlarını ve dallarını kapsar. SQL kuralları ayrıca bütünlük ve kısıt testleriyle doğrulanır.
 
 Depo kökünde etkin bir Python sanal ortamıyla çalıştırın. Kapsam ölçümü yapmadan yalnızca SQL kontrollerini çalıştırmak için ek Python paketi gerekmez.
 
