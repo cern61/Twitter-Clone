@@ -18,7 +18,7 @@
 --       * reply  : başkasının tweetine yazılmış her (silinmemiş) yanıt
 --       * follow : her takip ilişkisi
 --     Son 2 günden eski bildirimler okunmuş, daha yeniler okunmamış sayılır.
---     Seed dışındaki kullanıcıların hareketleri de bildirime dönüşür.
+--     Yalnızca izole demo ortamında, seed.sql'in hemen ardından çalıştırın.
 --     Yalnızca seed.sql verisiyle: yaklaşık 500 bildirim, 100 kadarı okunmamış.
 --   - 10 sohbette 47 özel mesaj, son ~5 güne yayılmış. 7 mesaj okunmamış.
 --       * ayse_kaya: 4 sohbet, 2'sinde okunmamış mesaj var (rozet testi)
@@ -32,6 +32,8 @@
 begin;
 
 do $$
+declare
+  inserted_messages integer;
 begin
   if not exists (select 1 from public.users where username = 'ayse_kaya')
      or not exists (select 1 from public.users where username = 'onur_koc') then
@@ -40,6 +42,11 @@ begin
 
   if exists (select 1 from public.messages) or exists (select 1 from public.notifications) then
     raise exception 'messages veya notifications boş değil: bu dosya yalnızca bir kez yüklenir.';
+  end if;
+
+  if (select count(*) from public.users) <> 15
+     or exists (select from public.users where id::text !~ '^00000000-0000-0000-0000-0000000000(0[1-9]|1[0-5])$') then
+    raise exception 'Demo kullanıcıları değişmiş. Ortak veritabanında örnek veri yüklemeyin.';
   end if;
 
   -- Bildirimler: beğeniler ------------------------------------------------------
@@ -146,6 +153,11 @@ begin
   ) as m(gonderen, alici, dk_once, okundu, icerik)
   join public.users s on s.username = m.gonderen
   join public.users r on r.username = m.alici;
+
+  get diagnostics inserted_messages = row_count;
+  if inserted_messages <> 47 then
+    raise exception '47 örnek mesaj bekleniyordu, % mesaj eşleşti. İşlem geri alındı.', inserted_messages;
+  end if;
 
   raise notice 'Yüklendi: % bildirim (% okunmamış), % mesaj (% okunmamış)',
     (select count(*) from public.notifications),

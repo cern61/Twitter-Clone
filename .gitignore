@@ -8,3 +8,4 @@
 TestResults/
 .sonarqube/
 Frontend/coverage/
+database/tests/__pycache__/

@@ -1,0 +1,101 @@
+"""Run the SQL checks against a private, disposable PostgreSQL 15+ cluster."""
+import difflib
+import os
+from pathlib import Path
+import secrets
+import socket
+import subprocess
+import tempfile
+
+DB = Path(__file__).resolve().parents[1]
+TESTS = DB / "tests"
+BASE = "4ddedf1c4f350442e43d8934b409b9e6e8f4fafe"
+
+
+def run(*args, **kwargs):
+    return subprocess.run(args, check=True, **kwargs)
+
+
+def check(env):
+    def sql(db, *options, **kwargs):
+        run("psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", db,
+            *options, env=env, **kwargs)
+
+    def expect_rejection(db, script, reason):
+        try:
+            sql(db, "-f", DB / script, stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError as error:
+            if reason.encode() not in error.stderr:
+                raise RuntimeError(error.stderr.decode("utf-8", "replace")) from error
+        else:
+            raise RuntimeError(f"Unexpected import accepted: {script}")
+
+    def dump(db):
+        data = run("pg_dump", "--schema-only", "-d", db, env=env,
+                   stdout=subprocess.PIPE).stdout.decode("utf-8")
+        # Recent pg_dump versions generate a random key on each invocation.
+        return [line for line in data.replace("\r", "").splitlines(True)
+                if not line.startswith(("\\restrict ", "\\unrestrict "))]
+
+    sql("postgres", "-c", "create role anon nologin; create role authenticated nologin")
+    for db in ("fresh", "upgrade"):
+        run("createdb", db, env=env)
+    sql("fresh", "-f", DB / "schema.sql")
+    old = run("git", "-C", DB, "show", f"{BASE}:database/schema.sql",
+              stdout=subprocess.PIPE).stdout
+    sql("upgrade", input=old)
+    # Real pre-001 data must survive the upgrade.
+    sql("upgrade", "-f", DB / "seed.sql")
+    sql("upgrade", "-f", DB / "changes/001_mesajlar_bildirimler.sql")
+    sql("fresh", "-f", DB / "seed.sql")
+    diff = "".join(difflib.unified_diff(dump("fresh"), dump("upgrade"), "fresh", "upgrade"))
+    if diff:
+        raise RuntimeError(diff)
+    print("OK: schema.sql = pre-001 + 001", flush=True)
+    # A missing name in the message joins must roll back the earlier notification inserts.
+    sql("fresh", "-c", "update users set username='renamed' where username='mehmet_demir'")
+    expect_rejection("fresh", "seed_mesaj_bildirim.sql", "47 örnek mesaj bekleniyordu")
+    sql("fresh", "-c", "update users set username='mehmet_demir' where username='renamed'")
+    for db in ("fresh", "upgrade"):
+        sql(db, "-f", DB / "seed_mesaj_bildirim.sql")
+        expect_rejection(db, "seed.sql", "Veritabanı boş değil")
+        expect_rejection(db, "seed_mesaj_bildirim.sql", "messages veya notifications boş değil")
+        sql(db, "-f", TESTS / "integrity.sql", "-f", TESTS / "constraints.sql")
+        print(f"OK: {db} integrity + constraints", flush=True)
+    sql("fresh", "-f", TESTS / "plans.sql")
+
+
+def main():
+    # Ignore inherited service, database and credential settings.
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PG")}
+    with tempfile.TemporaryDirectory(prefix="mavi-db-") as tmp:
+        root = Path(tmp)
+        data = root / "data"
+        password = root / "password"
+        password.write_text(secrets.token_hex(24), encoding="ascii")
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        env.update(PGUSER="postgres", PGHOST="127.0.0.1", PGPORT=str(port),
+                   PGPASSWORD=password.read_text(), PGCLIENTENCODING="UTF8",
+                   PGOPTIONS="-c search_path=public,extensions")
+        run("initdb", "-D", data, "-U", "postgres", "--no-locale", "--no-sync", "-E", "UTF8",
+            "--auth=scram-sha-256", f"--pwfile={password}", env=env,
+            stdout=subprocess.DEVNULL)
+        password.unlink()
+        log = root / "postgres.log"
+        try:
+            run("pg_ctl", "-D", data, "-l", log, "-o",
+                f"-h 127.0.0.1 -p {port} -c unix_socket_directories=", "-w", "start", env=env)
+        except subprocess.CalledProcessError:
+            if log.exists():
+                print(log.read_text(errors="replace"))
+            raise
+        try:
+            check(env)
+        finally:
+            run("pg_ctl", "-D", data, "-m", "fast", "-w", "stop", env=env)
+
+
+if __name__ == "__main__":
+    main()

@@ -13,7 +13,7 @@ cd Frontend && npm ci && npm test  # frontend
 
 Testler için Supabase bağlantısı, `user-secrets` veya `.env` gerekmez. Gerekli ayarlar test kodunun içinde sahte değerlerle verilir. PostgreSQL testleri için Docker gerekir; Docker yoksa bu testler hata vermez, atlanır.
 
-Her iki test grubu da GitHub Actions CI hattında (`.github/workflows/ci.yml`) `main`'e gelen her commit'te ve açılan her pull request'te otomatik çalışır.
+GitHub Actions CI hattı (`.github/workflows/ci.yml`) backend ve frontend testlerine ek olarak [bağımsız PostgreSQL kontrollerini](database.md#otomatik-kontroller) çalıştırır. Yerelde `python database/tests/run.py` komutu Docker olmadan geçici bir sunucuda şema yükseltmesini, veri bütünlüğünü ve sorgu planlarını sınar. Backend işinde PostgreSQL testleri atlanırsa CI başarısız olur.
 
 ## Nasıl çalışır?
 
@@ -68,12 +68,13 @@ Servisler gerçek backend'e gitmez; `fetch` taklit edilir (mock), `sessionStorag
 | `components/tweetCardRender.test.js` | Tweet kartının içeriği, profil linkleri, negatif/geçersiz sayıların `0` gösterilmesi, beğeni erişilebilirlik etiketleri, gizli yanıt kutusu ve `0/280` sayacı (`tweetCard.test.js`'teki temel durumları tamamlar). **XSS:** içerik, ad, kullanıcı adı ve avatardaki HTML/`<script>` düz metin olarak görünür; tweet id'si ve ad ile öznitelikten kaçılamaz; profil linki URL için kodlanır; `data:` avatar resim olarak yüklenmez |
 | `pages/profilePage.test.js` | Profil bilgileri ve sayıları, boş bio/konum, kendi profilinde düzenleme / başkasında takip ve mesaj butonu, avatar ve web sitesi linki (`target=_blank`, `rel=noopener noreferrer`). **XSS:** ad, bio ve konumdaki HTML düz metin görünür; avatar alt metni ve düzenleme formu alanlarından kaçılamaz; `javascript:`, `data:`, `vbscript:` adresleri link ya da resim olarak kullanılmaz |
 
-## Henüz test edilmeyenler
+## Ek doğrulamalar ve sınırlar
 
-| Konu | Neden |
+| Konu | Kapsam |
 |------|-------|
-| Kullanıcı önerileri ve avatar yükleme (backend) | Frontend birleşmesiyle eklenen `/api/users/suggestions` ve `/api/users/me/avatar` uç noktalarının backend testleri sıradaki iştir. |
-| Frontend sayfaları (arayüz) | Sayfa ve bileşenlerin tarayıcıda uçtan uca denenmesi için manuel test senaryoları hazırlanacaktır. |
+| Kullanıcı önerileri ve avatar yükleme | `AvatarAndSuggestionTests.cs` önerilerin filtrelenmesini, dosya denetimlerini ve taklit edilen Storage yanıtlarını sınar. Canlı Storage bağlantısını doğrulamaz. |
+| Profil gönderileri | `TweetFlowTests.cs` 21 yanıtın ana gönderiyi ilk sayfadan düşürmediğini ve varsayılan API davranışının korunduğunu sınar. |
+| Arayüz | [Manuel senaryolar ve sonuçları](test-plan.md) otomatik testlerden ayrı tutulur. |
 
 ## Testlerin bulduğu hatalar
 
@@ -129,7 +130,7 @@ Hocanın ön değerlendirmesindeki taramada Reliability C (1 bug) çıkmıştı.
 | `Frontend/src/main.js`, `pages`, `components` | %0 | %0 |
 | **Proje geneli** | **%66,7** | **%63,3** |
 
-Genel kapsamayı düşüren tek bölüm arayüz kodu: `main.js` tek başına kapsanacak 1816 satırın 534'ünü oluşturuyor ve otomatik testi yok. PR #19 ile arayüz kodu bölündü ve bileşen, sayfa ve servis testleri eklendi; bu tablo o tarihten önceki durumu gösteriyor. Arayüz için manuel test senaryoları "Henüz test edilmeyenler" bölümünde.
+Genel kapsamayı düşüren tek bölüm arayüz kodu: `main.js` tek başına kapsanacak 1816 satırın 534'ünü oluşturuyor ve otomatik testi yok. PR #19 ile arayüz kodu bölündü ve bileşen, sayfa ve servis testleri eklendi; bu tablo o tarihten önceki durumu gösteriyor. Güncel manuel senaryolar [test planında](test-plan.md) yer alır.
 
 ### Kalanlar
 
@@ -138,7 +139,7 @@ Genel kapsamayı düşüren tek bölüm arayüz kodu: `main.js` tek başına kap
 
 ### Taramayı tekrarlama
 
-Docker ve .NET 8 SDK olan bir makinede (ör. Codespace), depo kök klasöründen:
+Docker ve .NET 8 SDK olan bir makinede önce [Python kapsam raporunu](database.md#python-test-aracının-kapsamı) üretin veya aynı commit'in `database-python-coverage` çıktısını `TestResults/` altına açın. Ardından depo kökünden çalıştırın.
 
 ```bash
 docker run -d --name sonarqube -p 9000:9000 sonarqube:community
@@ -152,9 +153,10 @@ dotnet tool install --global dotnet-sonarscanner
 dotnet sonarscanner begin /k:"mavi-twitter" /d:sonar.host.url="http://localhost:9000" /d:sonar.token="$SONAR_TOKEN" \
   /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
   /d:sonar.javascript.lcov.reportPaths="Frontend/coverage/lcov.info" \
+  /d:sonar.python.coverage.reportPaths="TestResults/python-coverage.xml" \
   /d:sonar.exclusions="**/node_modules/**,**/bin/**,**/obj/**,Frontend/coverage/**,Frontend/dist/**,TestResults/**" \
   /d:sonar.coverage.exclusions="Backend.Tests/**,Frontend/tests/**,**/*.config.js" \
-  /d:sonar.test.inclusions="Backend.Tests/**,Frontend/tests/**"
+  /d:sonar.test.inclusions="Backend.Tests/**,Frontend/tests/**,database/tests/test_*.py"
 dotnet build Backend.Tests/Backend.Tests.csproj -c Release
 dotnet test Backend.Tests/Backend.Tests.csproj -c Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults \
   -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover

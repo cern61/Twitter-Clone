@@ -24,6 +24,9 @@
 
 begin;
 
+-- Yalnızca örnek hesapların BCrypt hash'i için gerekir.
+create extension if not exists pgcrypto with schema extensions;
+
 do $$
 declare
   -- Tüm kullanıcılar için aynı BCrypt hash'i (Test1234). BCrypt.Net ile doğrulanabilir.

@@ -46,7 +46,10 @@ Yapay zeka bu projede **geliştirme aracı** olarak kullanılmıştır.
 | Araç | Kullanım amacı | Projedeki örnek |
 |------|----------------|-----------------|
 | GitHub Copilot (Copilot SDK, VS Code) | Kod geliştirme, hata ayıklama ve dokümantasyon | ASP.NET Core backend'in oluşturulması, derleme hatalarının giderilmesi ve çalıştırma/API yönergelerinin hazırlanması |
-| Claude | Kod yazımı, hata ayıklama, test üretimi, dokümantasyon, birim testleri| Teknik planlama, veri tabanı |
+| Claude ve Claude Code | Tasarım, test üretimi, hata ayıklama ve dokümantasyon | Veritabanı şeması, ayrı örnek veri betikleri, PostgreSQL entegrasyon testleri |
+| Codex | Veritabanı doğrulaması ve performans analizi | Temiz kurulum ile yükseltme karşılaştırması, kısıt testleri ve profil sorgusunun iyileştirilmesi |
+
+[Yapay zekâ kullanım kaydı](docs/yapay-zeka.md) ekip kararlarını, değiştirilen önerileri ve doğrulama örneklerini içerir.
 
 ---
 
@@ -55,6 +58,10 @@ Yapay zeka bu projede **geliştirme aracı** olarak kullanılmıştır.
 Veritabanı Supabase üzerinde PostgreSQL'dir. Şemanın tek kaynağı `database/schema.sql` dosyasıdır.
 EF Core tablo oluşturmaz (migration kullanılmaz), yalnızca mevcut tablolara eşlenir.
 Diyagram kaynağı: `database/schema.dbml` ([dbdiagram.io](https://dbdiagram.io) ile açılır).
+
+[Kurulum ve veri modeli](docs/database.md) · [ADR-0001 — Şema yönetimi](docs/adr/0001-postgresql-sema-yonetimi.md) · [Sorgu planları ve indeks ölçümleri](docs/database-performance.md)
+
+Yeni kurulumda yalnızca `database/schema.sql` gerekir. `001` aynı tabloları eski kurulumlara ekler. Örnek veriler ayrı bir demo ortamı içindir. Ortak ortama yüklemeyin.
 
 ```mermaid
 erDiagram
@@ -209,7 +216,7 @@ Tanımsız bir adres, giriş yapılmışsa `#home`'a, yapılmamışsa `#login`'e
 ### 🧪 Kalite
 
 - **ESLint** ile kod kalitesi kontrol edilir.
-- **Vitest** ile 20 test dosyasında 182 test bulunur; testler gerçek backend'e gitmez, `fetch` taklit edilir.
+- **Vitest** ile 30 dosyada 411 test çalışır. Testler gerçek backend'e gitmez, `fetch` taklit edilir.
 - Lint, testler ve üretim derlemesi **GitHub Actions** CI hattında otomatik çalışır.
 
 ```powershell
@@ -291,12 +298,14 @@ Backend testleri `Backend.Tests` projesindedir (xUnit). Testler uygulamayı bell
 Depo kök klasöründen:
 
 ```bash
+python database/tests/run.py       # bağımsız PostgreSQL kontrolleri (Python ve PostgreSQL 15+)
 dotnet test Backend.Tests          # backend (PostgreSQL testleri için Docker gerekir)
 cd Frontend && npm ci && npm test  # frontend
 ```
 
 | Test grubu | Ne doğrulanır |
 |------------|---------------|
+| [Veritabanı kontrolleri](docs/database.md#otomatik-kontroller) | Şema ve 001 uyumu, örnek veriler, tekrarlı kurulum koruması, kısıtlar, RLS ve sorgu planları |
 | Servis birim testleri | Cursor kodlama/çözme, sayfalama filtresi, JWT içeriği ve imzası |
 | Yetki kontrolü | Giriş gerektiren tüm uçlar token olmadan, sahte veya süresi dolmuş token ile `401` döner |
 | Girdi doğrulama | Tweet (1-280), mesaj (1-1000), profil alanları ve URL'ler; emojiler tek karakter sayılır |

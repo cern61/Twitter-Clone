@@ -49,7 +49,7 @@ describe('profileService', () => {
 
     await getUserTweets('ali_test', 'c1');
 
-    expect(lastRequest(fetchMock).url).toBe('http://api.test/api/users/ali_test/tweets?cursor=c1');
+    expect(lastRequest(fetchMock).url).toBe('http://api.test/api/users/ali_test/tweets?cursor=c1&includeReplies=false');
   });
 
   it('getUserTweets giriş yapılmışsa beğeni durumu için token gönderir', async () => {

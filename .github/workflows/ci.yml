@@ -1,6 +1,6 @@
 # 🔄 Mavi Twitter — Sürekli Entegrasyon (CI)
 # main'e push ve main'e açılan her pull request'te çalışır.
-# İki bağımsız iş paralel koşar: backend (biçim + build + test) ve frontend (lint + test + build).
+# Veritabanı, backend ve frontend birbirinden bağımsız doğrulanır.
 
 name: CI
 
@@ -20,6 +20,39 @@ permissions:
   contents: read
 
 jobs:
+  database:
+    name: PostgreSQL — şema, yükseltme, örnek veri ve sorgu planları
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 001 öncesi gerçek şema Git geçmişinden okunur.
+      - name: PostgreSQL araçlarını hazırla
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 postgresql-contrib
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+      - name: Python kapsam aracını hazırla
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pycov"
+          "$RUNNER_TEMP/pycov/bin/python" -m pip install -r database/tests/requirements.txt
+          echo "$RUNNER_TEMP/pycov/bin" >> "$GITHUB_PATH"
+      - name: Hata yollarını ve izole PostgreSQL kurulumlarını ölç
+        run: |
+          mkdir -p TestResults
+          python -m coverage run -m unittest discover -s database/tests -v
+          python -m coverage run --append database/tests/run.py
+          python -m coverage report
+          python -m coverage xml
+      - name: SonarQube için Python kapsam raporunu yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-python-coverage
+          path: TestResults/python-coverage.xml
+          if-no-files-found: error
+          retention-days: 7
+
   # ───────────────────────── 🟣 BACKEND ─────────────────────────
   backend:
     name: Backend (.NET 8) — format, build & test
@@ -67,6 +100,18 @@ jobs:
           --logger "console;verbosity=normal"
           --collect:"XPlat Code Coverage"
           --results-directory ./TestResults
+
+      - name: PostgreSQL testlerinin atlanmadığını doğrula
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("TestResults/test-results.trx")
+          cases = [r for r in root.findall(".//{*}UnitTestResult")
+                   if "PostgresTests." in r.attrib["testName"]]
+          if not cases or any(r.attrib["outcome"] != "Passed" for r in cases):
+              raise SystemExit("PostgreSQL testleri eksik, atlanmış veya başarısız.")
+          print(f"PostgreSQL: {len(cases)} test geçti.")
+          PY
 
       - name: 📊 Test sonuçlarını yükle
         if: always() # testler patlasa bile raporu sakla
