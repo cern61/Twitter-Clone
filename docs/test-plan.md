@@ -1,25 +1,32 @@
 # Uçtan uca manuel test planı ve sonuçları
 
-Bu belge, uygulamanın tarayıcıda baştan sona denenmesi için hazırlanan senaryoları ve test turlarının sonuçlarını içerir: 16 Aralık 2026'da 23 senaryonun hepsi denendi, 17 Aralık'ta hata düzeltmelerinden (PR #25 ve `448ce22`) sonra kalan ve değişen senaryolar yeniden denendi. Otomatik testlerin (xUnit, Vitest) kapsamı [`test.md`](test.md) dosyasındadır; burada amaç kullanıcının gerçekten gördüğü ekranları ve akışları doğrulamaktır.
+Bu belge, uygulamanın tarayıcıda baştan sona denenmesi için hazırlanan senaryoları ve test turlarının sonuçlarını içerir: 16 Aralık 2026'da 23 senaryonun hepsi denendi, 17 Aralık'ta hata düzeltmelerinden (PR #25 ve `448ce22`) sonra kalan ve değişen senaryolar yeniden denendi. 22 Aralık'ta teslimden önceki son kodla, temiz kurulmuş veritabanı üzerinde tam bir tur daha yapıldı. Otomatik testlerin (xUnit, Vitest) kapsamı [`test.md`](test.md) dosyasındadır; burada amaç kullanıcının gerçekten gördüğü ekranları ve akışları doğrulamaktır.
 
 | Bilgi | Değer |
 |-------|-------|
 | Test eden | Yusuf Ali Başer (Claude ile birlikte; senaryolar Claude in Chrome ile tarayıcıda yürütüldü) |
-| Tarih | 16 Aralık 2026 (ilk tur), 17 Aralık 2026 (yeniden deneme) |
-| Sürüm (commit) | İlk tur: `bc13772` (PR #19 ve #20 sonrası). Yeniden deneme: `448ce22` (PR #25 ve kullanıcı arama sonrası) |
+| Tarih | 16 Aralık 2026 (ilk tur), 17 Aralık 2026 (yeniden deneme), 22 Aralık 2026 (üçüncü tur) |
+| Sürüm (commit) | İlk tur: `bc13772` (PR #19 ve #20 sonrası). Yeniden deneme: `448ce22` (PR #25 ve kullanıcı arama sonrası). Üçüncü tur: `22b6823` (PR #26–#37 ve Dependabot güncellemeleri sonrası; bu PR'daki test değişiklikleri uygulamayı etkilemiyor) |
 | Ortam | GitHub Codespaces: PostgreSQL 15 (Docker) + backend + frontend; VS Code port yönlendirmesiyle `localhost` üzerinden |
 | Tarayıcı | Google Chrome (Windows) |
 
 ## Sonuç özeti
 
-| Toplam | Geçti | Kaldı | Denenmedi |
-|--------|-------|-------|-----------|
 | Tur | Toplam | Geçti | Kaldı |
 |-----|--------|-------|-------|
 | İlk tur (16 Aralık, `bc13772`) | 23 | 21 | 2 |
 | Yeniden deneme sonrası (17 Aralık, `448ce22`) | 23 | **23** | 0 |
+| Üçüncü tur (22 Aralık, `22b6823`, temiz veritabanı) | 23 | **23** | 0 |
 
-İlk turda kalan iki senaryo (T16 olmayan profil, T23 arama) ve iki küçük bulgu düzeltildi ve yeniden denenerek geçti. T23'teki Paylaş adımı panoya yazdığı için denenmedi. Yeniden denemede yeni bir bulgu çıktı: örnek verideki profil fotoğrafları CSP yüzünden yüklenmiyor (bkz. Bulunan hatalar).
+İlk turda kalan iki senaryo (T16 olmayan profil, T23 arama) ve iki küçük bulgu düzeltildi ve yeniden denenerek geçti. İlk iki turda denenmeyen T23 Paylaş adımı 22 Aralık'ta denendi ve geçti. Yeniden denemede çıkan yeni bulgu (örnek verideki profil fotoğraflarının CSP yüzünden yüklenmemesi) PR #27 ile düzeltildi (bkz. Bulunan hatalar).
+
+### Üçüncü tur (22 Aralık)
+
+17 Aralık'tan sonra `main`'e kullanıcı adı kısıtları (Ceren, PR #37), CSP ve frontend düzeltmeleri (Yunus, PR #36), veritabanı değişiklikleri (Ahmet, PR #30–#35) ve Dependabot güncellemeleri girdi. Bu yüzden veritabanı `docker rm -f mavi-db` ile silinip aşağıdaki kurulum adımlarıyla baştan kuruldu ve 23 senaryonun hepsi sırayla yeniden denendi ve geçti. Örnek veri yüklemesi önceki turlarla aynı sayıları verdi (15 kullanıcı, 145 tweet, 500 bildirim, 47 mesaj).
+
+- Önceki turlarla aynı sonuçlar: akış 20 → 39 gönderi (T07), `testci01`'in Ayşe'yi takip edince akışa 7 gönderi gelmesi (T08), yanıt sayısı 4 → 5 (T12), gönderi sayısı 14 → 13 (T13), beğeni 3 → 4 → 3 ve çift tıklamada en fazla 1 artış (T15), takipçi 5 → 6 → 5 (T19), mesaj rozeti 2 → 1 hem Ayşe'de hem Mehmet'te (T21), bildirim rozeti 8 → 0 (T22).
+- Değişenler: T17'de `javascript:alert(1)` web sitesi artık backend tarafından reddediliyor ("website geçerli bir http:// veya https:// adresi olmalıdır"), kayıt yine yapılmıyor. Keşfet sekmesi 20 gönderi gösterdi; ekrandaki örnek profil fotoğraflarının 8'i de yüklendi (PR #27'den sonra CSP engellemiyor).
+- Ek kontrol: PR #37'deki kullanıcı adı kısıtı da denendi; `search` ve `Suggestions` ile kayıt "Bu kullanıcı adı kullanılamaz." ile reddediliyor. Bu sırada `#profile/search` adresinde düşük önemli bir bulgu çıktı (bkz. Bulunan hatalar).
 
 ## Kapsam
 
@@ -129,7 +136,7 @@ JWT sırrı her başlatmada yeniden üretilir; backend yeniden başlarsa tarayı
 | T20 | Çıkış yapma | Giriş yapılmış | 1. Profilde **Çıkış Yap**'a tıkla.<br>2. Adresi `#home` yap. | Giriş sayfasına dönülür; oturum silinir, korumalı sayfalar açılmaz. | ✅ | Eski plandaki "henüz bağlanmamış menü öğeleri" senaryosunun yerine geldi (sayfalar artık var). |
 | T21 | Mesajlaşma | `ayse_kaya` ve `mehmet_demir` | 1. **Mesajlar** → `cem_ozturk` sohbetini aç.<br>2. `mehmet_demir` sohbetinde `Manuel test mesajı <img src=x onerror=alert(2)>` gönder.<br>3. `mehmet_demir` ile giriş yapıp sohbete bak.<br>4. Bir profilde **Mesaj** düğmesine tıkla.<br>5. Boş ya da boşluklu mesaj göndermeyi dene. | 1. Mesajlar düz metin, okunmamış sayısı 1 azalır.<br>2. Mesaj ve liste önizlemesi düz metin.<br>3. Mehmet'te okunmamış görünür, açınca okundu olur.<br>4. O kişiyle sohbet açılır.<br>5. Mesaj gönderilmez. | ✅ | Mesajlar sayacı 2 → 1 (Ayşe), 2 → 1 (Mehmet). Boş mesajda **Gönder** aktif görünüyor ama istek gitmiyor. |
 | T22 | Bildirimler | `mehmet_demir` → `ayse_kaya` | 1. Mehmet, Ayşe'nin bir tweetini beğenir (T08 ve T19'daki takipler de bildirim üretir).<br>2. Ayşe **Bildirimler**'e bakar.<br>3. **Tümünü okundu işaretle**. | 1-2. "Mehmet Demir gönderini beğendi", "… seni takip etmeye başladı" en üstte, menüde sayaç.<br>3. Sayaç sıfırlanır, sayfa değişince de sıfır kalır. | ✅ | Sayaç 10 → 0. |
-| T23 | Tweet detay, Paylaş ve kullanıcı arama | Giriş yapılmış | 1. Bir tweetin `#tweet/<id>` adresini aç.<br>2. Bir tweette **Paylaş**'a bas.<br>3. Sağdaki arama kutusuna `meh` yaz, sonuca tıkla.<br>4. Olmayan bir ad ve `<img src=x onerror=alert(9)>` yaz. | 1. Tweet ve yanıtları görünür.<br>2. Bağlantı kopyalanır, "Bağlantı kopyalandı" yazar.<br>3. Eşleşen kullanıcılar listelenir, tıklayınca profil açılır.<br>4. "Kullanıcı bulunamadı.", kod çalışmaz. | ✅ | İlk turda ❌ (arama kutusu çalışmıyordu). `448ce22`'de İpek'in kullanıcı aramasıyla geçti: `meh` → "Mehmet Demir @mehmet_demir", tıklayınca profil açıldı; olmayan adda "Kullanıcı bulunamadı."; XSS denemesi çalışmadı. 2. adım panoya yazdığı için denenmedi. "Gündem" bölümü hâlâ "Çok yakında". |
+| T23 | Tweet detay, Paylaş ve kullanıcı arama | Giriş yapılmış | 1. Bir tweetin `#tweet/<id>` adresini aç.<br>2. Bir tweette **Paylaş**'a bas.<br>3. Sağdaki arama kutusuna `meh` yaz, sonuca tıkla.<br>4. Olmayan bir ad ve `<img src=x onerror=alert(9)>` yaz. | 1. Tweet ve yanıtları görünür.<br>2. Bağlantı kopyalanır, "Bağlantı kopyalandı" yazar.<br>3. Eşleşen kullanıcılar listelenir, tıklayınca profil açılır.<br>4. "Kullanıcı bulunamadı.", kod çalışmaz. | ✅ | İlk turda ❌ (arama kutusu çalışmıyordu). `448ce22`'de İpek'in kullanıcı aramasıyla geçti: `meh` → "Mehmet Demir @mehmet_demir", tıklayınca profil açıldı; olmayan adda "Kullanıcı bulunamadı."; XSS denemesi çalışmadı. 2. adım 22 Aralık'ta (`19c2bea`) denendi: Burak Çelik'in tweetinde **Paylaş**'a basınca butonun yanında "Bağlantı kopyalandı" yazdı ve 2 saniye sonra kayboldu; panoda `http://localhost:5173/#tweet/<id>` adresi vardı. Bu adres açılınca tweet ve 5 yanıtı göründü. "Gündem" bölümü hâlâ "Çok yakında". |
 
 ## Bulunan hatalar
 
@@ -140,5 +147,6 @@ JWT sırrı her başlatmada yeniden üretilir; backend yeniden başlarsa tarayı
 | T17 | Ad değiştirildikten sonra sol alttaki kullanıcı kartı eski adı gösteriyordu. | Kart yeni adı göstersin. | Giriş sırasında saklanan kullanıcı bilgisi güncellenmiyordu. | Düzeltildi (Yunus, PR #25), 17 Aralık'ta doğrulandı |
 | T18 | Desteklenmeyen dosyada hata mesajının üstünde "Fotoğraf yükleniyor..." yazısı kalıyordu. | Hata durumunda bu yazı gizlensin. | Profil düzenleme formu. | Düzeltildi (Yunus, PR #25), 17 Aralık'ta doğrulandı |
 | Genel (17 Aralık) | Örnek verideki profil fotoğrafları yüklenmiyor, yerlerinde kırık resim simgesi görünüyor. Tarayıcı `img-src` ihlali bildiriyor (`https://i.pravatar.cc/...`). | Örnek veriyle de fotoğraflar görünsün. | PR #25'te eklenen CSP (`index.html`) fotoğrafları yalnızca `'self'` ve `https://*.supabase.co`'dan yüklemeye izin veriyor; `database/seed.sql`'deki avatarlar `i.pravatar.cc`'de. Gerçek yüklenen fotoğraflar Supabase'den geldiği için canlıda etkilenmeyebilir; demo ve sunumda kırık görünür. | Düzeltildi: CSP'deki `img-src`'ye `https://i.pravatar.cc` eklendi, 17 Aralık'ta doğrulandı |
+| Genel (22 Aralık) | `#profile/search` ve `#profile/suggestions` açılınca "Bu kullanıcı bulunamadı." yerine "Profil yüklenemedi. Lütfen daha sonra tekrar deneyin." yazıyor. | Olmayan diğer profillerdeki gibi "Bu kullanıcı bulunamadı." | Bu adresler profil yerine arama ve öneri uç noktalarına gidiyor (`/api/users/search` → `[]`, `/api/users/suggestions` → liste); frontend profil beklediği için genel hatayı gösteriyor. PR #37 bu adlarla kaydı engellediği için gerçek bir kullanıcı etkilenmiyor; yalnızca elle yazılan adreste mesaj yanlış. | Açık (düşük önem): frontend bu iki adı doğrudan "bulunamadı" sayabilir ya da profil uç noktası ayrı bir yola taşınabilir |
 
 Güvenlik açısından önemli bir hata bulunmadı. Tweet, profil, mesaj ve bildirimlerde denenen HTML ve `<script>` girişlerinin hepsi düz metin olarak göründü, hiçbir uyarı penceresi açılmadı.

@@ -113,7 +113,7 @@ Hocanın ön değerlendirmesindeki taramada Reliability C (1 bug) çıkmıştı.
 |-------|-------|-----|----------|
 | Beklenmeyen Promise (taramada 5 adet, Bug) | `javascript:S9383` | Taramada `Frontend/src/main.js`. PR #19 ve #25'ten sonra aynı türde 20 çağrı: `router.js`, `controllers/` (home, messages, profile, tweetDetail), `pages/NotificationsPage.js`, `components/messages/UserSearch.js`, `utils/poller.js` | Bu fonksiyonlar hatalarını kendi içinde yakalıyor (try/catch, ortak `paginatedList` ya da `Promise.allSettled`). Çağrılar `void` ile "bilerek beklenmiyor" olarak işaretlendi; davranış değişmedi. |
 | `app.Run()` yerine `await app.RunAsync()` | `csharpsquid:S6966` | `Backend/Program.cs` | `await app.RunAsync()` kullanıldı. |
-| Sabit dizi argümanı (4 adet, Code smell) | `CA1861` | `AvatarAndSuggestionTests.cs`, `SocialFlowPostgresTests.cs` | Beklenen değerler yerel değişkene alındı. |
+| Sabit dizi argümanı (4 adet, Code smell) | `CA1861` | `AvatarAndSuggestionTests.cs`, `SocialFlowPostgresTests.cs`; 22 Aralık'ta `UserSearchTests.cs`'te 3 adet daha (satır 78, 79, 91) | Beklenen değerler yerel değişkene alındı. |
 
 Ön değerlendirmede okunabilirlik için belirtilen noktalar da düzeltildi (SonarQube bunları bulgu olarak göstermiyordu):
 
@@ -165,8 +165,21 @@ dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
 
 Sonuçlar `http://localhost:9000/dashboard?id=mavi-twitter` adresinde görünür.
 
+## Bağımlılık güncellemeleri (Dependabot)
+
+22 Aralık 2026'da açık Dependabot PR'ları `main`'e göre denendi. npm güncellemeleri için her PR `main` ile birleştirilip `npm ci`, `npm run lint`, `npx vitest run` ve `npm run build` çalıştırıldı. GitHub Actions güncellemeleri için PR'ların CI sonuçlarına ve PR #30'daki CI uyarılarına bakıldı.
+
+| PR | Güncelleme | Deneme | Karar |
+|----|------------|--------|-------|
+| #9, #10, #8, #11 | `actions/checkout` 4 → 7, `actions/upload-artifact` 4 → 7, `actions/setup-node` 4 → 7, `actions/setup-dotnet` 4 → 6 | PR #30'un CI çalıştırmasında üç işin üçü de "Node.js 20 is deprecated … actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4" uyarısı veriyordu. Yeni sürümler bu uyarıyı gideriyor; `with:` girdileri (fetch-depth, dotnet-version, cache, node-version) değişmeden destekleniyor. PR'ların CI kontrolleri geçti ve dördü birbiriyle çakışmadan birleşiyor. | Birleştirildi |
+| #28 | `vite` 8.3.6 → 8.4.4 | `npm ci`, lint, 415/415 test ve build geçti. | Birleştirildi |
+| #29 | `eslint` 9.39.5 → 10.17.0 | Tek başına `npm ci`, lint, 415/415 test ve build geçti. | Ertelendi (#17 ile birlikte ele alınmalı) |
+| #17 | `@eslint/js` 9.39.5 → 10.0.1 | Tek başına `npm ci` ERESOLVE ile kırılıyor (`eslint` 10 istiyor). #29 ile birlikte kurulunca yeni önerilen kural `no-useless-assignment`, `src/router.js:38` ve `:65`'te 2 lint hatası veriyor. | Ertelendi |
+
+ESLint 10 büyük sürüm güncellemesi; yeni kural yüzünden kod değişikliği gerektiriyor. Teslimden bir gün önce davranışı değiştirme riskine girmemek için #17 ve #29 açık bırakıldı. Teslimden sonra ikisi birlikte birleştirilip `router.js`'teki iki gereksiz ilk değer ataması kaldırılabilir.
+
 ## Yapay zeka kullanımı
 
 Testlerin taslakları Claude ile hazırlandı. Her test dosyası incelendi, Codespace'te `dotnet test` / `npm test` ile çalıştırıldı ve GitHub'a pull request ile gönderildi. Örneğin ilk denemede `Jwt:Secret` hatasıyla açılmayan uç nokta testleri, ayarların `ConfigureAppConfiguration` yerine `UseSetting` ile verilmesiyle düzeltildi.
 
-SonarQube taraması, bulguların düzeltilmesi ve yukarıdaki kod kalitesi raporu Claude ile hazırlandı. Değişikliklerden sonra tüm backend ve frontend testleri yeniden çalıştırıldı ve SonarQube taraması tekrarlandı; ilgili commit mesajlarında `Co-Authored-By: Claude` satırı bulunur.
+SonarQube taraması, bulguların düzeltilmesi, yukarıdaki kod kalitesi raporu ve Dependabot değerlendirmesi Claude ile hazırlandı. Değişikliklerden sonra tüm backend ve frontend testleri yeniden çalıştırıldı ve SonarQube taraması tekrarlandı; ilgili commit mesajlarında `Co-Authored-By: Claude` satırı bulunur.

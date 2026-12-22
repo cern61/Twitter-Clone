@@ -360,7 +360,15 @@ Bağlantı değerlerini Supabase **Session pooler** ayarlarından alın; `<...>`
 - **Tekrarlanan bildirimler:** Beğen, geri al, tekrar beğen sırası ikinci bir bildirim eklemeye çalışıp veritabanındaki benzersizlik kısıtına takılırdı. → Bildirim `on conflict do nothing` ile, asıl kayıtla aynı transaction içinde yazılıyor; tekrar eden kayıt sessizce atlanıyor. → `bfe968c`, `3e88278`
 - **Kullanıcı adı ve adres çakışması:** `search` adıyla kayıt olunabiliyordu, ama `/api/users/search` arama ucuna gittiği için bu kişinin profili açılamıyordu (`suggestions` için de aynı). → Frontend'in kullandığı adresleri değiştirmek yerine bu iki ad kayıtta reddediliyor.
 
-<!-- Veritabanı ve Test alt başlıklarını ilgili üyeler ekleyecek -->
+### Test
+
+- **Testler ortak veritabanına dokunmamalıydı:** Ekibin tek bir ortak Supabase veritabanı var; testler oraya yazsaydı herkesin verisi bozulurdu. Bellekte SQLite ise PostgreSQL'e özgü `citext` ve `NULLS NOT DISTINCT` gibi davranışları kapsamıyor. → Uç nokta testleri bellekte SQLite ile, bildirim ve mesaj akışları Testcontainers ile Docker'da `database/schema.sql`'den kurulan geçici bir PostgreSQL'de çalışıyor; test bitince ikisi de siliniyor. → `d0e37f5`
+- **Testlerde `Jwt:Secret` hatası:** İlk uç nokta testleri, `Jwt:Secret` ayarı bulunamadığı için uygulama açılmadan düşüyordu. → Testler ilk kez çalıştırılınca görüldü. → Test ayarları `ConfigureAppConfiguration` yerine `UseSetting` ile verildi. → `af9ebb0`
+- **SonarQube Reliability C:** Taramada beklenmeyen Promise çağrıları (`javascript:S9383`) bug olarak sayıldı. → Çağrılan fonksiyonların hatalarını kendi içinde yakaladığı kontrol edildi. → Çağrılar `void` ile "bilerek beklenmiyor" olarak işaretlendi; Reliability A oldu, davranış değişmedi. → `87f7793` (PR #21)
+- **Metin değişince eski test CI'ı kırdı:** `448ce22` ile boş akış mesajı değişti, ama `homeFeed.test.js` eski metni beklediği için `main` ve açık PR'ların hepsi kırmızıya döndü. → CI kaydından tek kalan testin bu olduğu görüldü. → Test yeni metne göre güncellendi, Keşfet sekmesi için ayrı test eklendi. → `e88b7e1` (PR #26)
+- **Manuel testte açık port:** Codespace, Docker'ın açtığı 5432 portunu kendiliğinden herkese açık (Public) yaptı. → Manuel test sırasında Ports sekmesinde fark edildi. → Port Private yapıldı; uygulama VS Code port yönlendirmesiyle `localhost`'tan açılıyor ve test planına bu uyarı eklendi. → `d13dda0` (PR #24)
+
+<!-- Veritabanı alt başlığını ilgili üye ekleyecek -->
 
 ---
 
