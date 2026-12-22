@@ -152,7 +152,7 @@ Ahmet Yasin'in talebiyle Codex iki kurulum yolunu geçici PostgreSQL üzerinde k
 |---|------|--------------|-------|-------------|
 | 1 | İlk CSP ve örnek verideki avatarlar | `img-src`'de yalnızca `'self'` ve `https://*.supabase.co` | **YZ yanıldı:** `i.pravatar.cc` avatarları engellendi, Yusuf manuel testte buldu ve düzeltti | `73b4735` (PR #25), `808fee6` (PR #27) |
 | 2 | README ekran görüntüleri | Henüz var olmayan görsellere bağlantı | **YZ yanıldı:** bölüm kaldırıldı; 22 Aralık'ta önce görseller kondu, sonra bağlantı eklendi | `602c91e`, `640bd94` (PR #19) |
-| 3 | Puanlama tablosuna göre eksik listesi | Tek satırlık maddeler, hepsi aynı ağırlıkta | **Önceliklendirme değiştirildi:** YZ raporu tek satırlık küçük bir iş olarak geçiyordu; puanlama tablosuna göre 10 puanlık bir kriter olduğu görüldü | Bu bölüm |
+| 3 | Puanlama tablosuna göre eksik listesi (başka bir claude.ai sohbetinde Claude) | Tek satırlık maddeler, hepsi aynı ağırlıkta | **Önceliklendirme değiştirildi:** YZ raporu tek satırlık küçük bir iş olarak geçiyordu; puanlama tablosuna göre 10 puanlık bir kriter olduğu görüldü | Bu bölüm |
 | 4 | CSP'deki joker karakter | `VITE_SUPABASE_URL` + Vite eklentisi | Kabul; build'i durdurmak ve `*.supabase.co`'ya geri dönmek **reddedildi** | `5f99e97` |
 | 5 | Bekletilmeyen Promise'ler | Projedeki `void` kuralı | Kabul; `await` + toast **reddedildi** | `2ca18d9` |
 | 6 | CI'da doldurulmamış `%VITE_...%` | Örnek değerler ve `%VITE_` kontrol adımı | Kabul, Yusuf'a haber verildi; kaynağı PR #25'teki CSP commit'i | `33ad551` |
@@ -179,7 +179,7 @@ Ahmet Yasin'in talebiyle Codex iki kurulum yolunu geçici PostgreSQL üzerinde k
 
 ### 3. Puanlama tablosuna göre eksik listesi
 
-- **YZ'nin önerisi:** 22 Aralık'taki planlamada (claude.ai) hocanın puanlama tablosuna göre bir eksik listesi çıktı. Listede CSP joker karakteri, Promise bulguları, CI değişkeni, T23 testi ve README görüntülerinin yanında "Yapay zekâ kullanım örneklerini `docs/yapay-zeka.md` dosyasına ekle" maddesi de vardı.
+- **YZ'nin önerisi:** 22 Aralık'ta başka bir claude.ai sohbetinde Claude'un hocanın puanlama tablosuna göre çıkardığı bir eksik listesi vardı. Listede CSP joker karakteri, Promise bulguları, CI değişkeni, T23 testi ve README görüntülerinin yanında "Yapay zekâ kullanım örneklerini `docs/yapay-zeka.md` dosyasına ekle" maddesi de vardı.
 - **Ne oldu:** Liste YZ raporunu diğer maddeler gibi tek satırlık küçük bir iş olarak veriyordu.
 - **Müdahale:** Hocanın puanlama tablosunu okuyunca bunun 10 puanlık ayrı bir kriter olduğunu fark ettim. Bu kriter yalnızca örnek eklemeyi değil, kabul ve ret gerekçelerini, doğrulamayı ve "YZ nerede yanıldı?" sorusunun cevabını da istiyor. Listenin önceliklendirmesini buna göre kendim yaptım; bu bölüm bu kapsamla yazıldı.
 
