@@ -19,6 +19,25 @@ Depo kökünde `python database/tests/run.py` komutunu çalıştırın. [Gereksi
 
 Akışlar bir sonraki sayfanın varlığını görmek için 21 satır ister ve en fazla 20 satır döndürür. Profil ekranının gönderi sayacı ana gönderileri sayar. Bu yüzden profil sekmesinin sorgusunda `parent_id IS NULL` koşulu artık sayfalama öncesinde uygulanır. Kullanıcı son 21 hareketinde yalnızca yanıt yazmış olsa bile ana gönderisi ilk sayfada gelir. Bu durum [TweetFlowTests](../Backend.Tests/Endpoints/TweetFlowTests.cs) içinde doğrulanır.
 
+## Tekrarlı ölçüm ve derin sayfalama
+
+[Karşılaştırma betiği](../database/tests/benchmark.sql) iki ayrı işlemde 2.000 ve 20.000 kullanıcı ile sırasıyla 10.000 ve 100.000 gönderi ekler. Her senaryoda ilk iki çalışma ısınma içindir. Sonraki 25 örnekten medyan ve 95. yüzdelik hesaplanır. Süreler 22 Aralık 2026 tarihli yerel PostgreSQL 18 çalışmasından alınmıştır. Tablodaki her hücre medyan / P95 değerlerini milisaniye cinsinden verir.
+
+| Sorgu | 2.000 ek kullanıcı | 20.000 ek kullanıcı |
+|---|---:|---:|
+| OFFSET 8.000 veya 80.000 | 29,346 / 35,768 | 462,064 / 617,687 |
+| Aynı sayfa, bilinen cursor | 0,077 / 0,234 | 0,091 / 0,213 |
+| Seyrek terim, temel indeksler | 1,332 / 2,019 | 7,250 / 10,077 |
+| Seyrek terim, GIN eklenince | 1,530 / 2,267 | 8,275 / 11,257 |
+| Yaygın terim, temel indeksler | 1,814 / 2,213 | 0,238 / 0,385 |
+| Yaygın terim, GIN eklenince | 1,720 / 2,258 | 0,444 / 0,510 |
+| 25 kullanıcıyı güncelleme | 2,892 / 4,015 | 2,204 / 3,187 |
+| Aynı güncelleme, GIN eklenince | 6,091 / 7,066 | 4,738 / 5,919 |
+
+Cursor deneyinde önceki sayfanın son anahtarı ölçüm dışında bulunur. Her tekrarda iki sorgunun aynı 20 kimliği aynı sırada getirmesi zorunludur. Bu sonuç, sayfalar arasında ilerleyen istemci için geçerlidir. Rastgele bir sayfaya doğrudan atlama maliyetini ölçmez. Deney PostgreSQL satır karşılaştırmasını kullanır ve tüm API sorgusunun süresini temsil etmez.
+
+Arama deneyi %1999% ve %demo% desenlerini aynı oturumda sırayla çalıştırır. İndeksin bulunması, planlayıcının onu seçeceğini garanti etmez. Önbellek, güncellemeler, tetikleyiciler ve plan seçimi süreleri etkiler. Tek sorguluk ilk deneye göre bu seride okuma kazancı tutarlı çıkmadı ve yazma maliyeti arttı. CI süreleri kaydeder, makineye bağlı süreler için başarı eşiği koymaz.
+
 ## Arama için karar
 
 10.015 kullanıcı arasında tek sonuç veren aramada `lower(username)` ve `lower(display_name)` üzerindeki iki GIN indeksinin toplam boyutu 744 kB oldu. İkinci plan daha hızlıydı. Önbellek ve veri dağılımı ölçümü etkileyebilir. Bir ve iki karakterli aramalarda yeterli trigram oluşmayabilir. İki indeks her kullanıcı ekleme ve ilgili alan güncellemesinde ek yazma maliyeti getirir.
