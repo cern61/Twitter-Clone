@@ -48,6 +48,7 @@ Yapay zeka bu projede **geliştirme aracı** olarak kullanılmıştır.
 | GitHub Copilot (Copilot SDK, VS Code) | Kod geliştirme, hata ayıklama ve dokümantasyon | ASP.NET Core backend'in oluşturulması, derleme hatalarının giderilmesi ve çalıştırma/API yönergelerinin hazırlanması |
 | Claude ve Claude Code | Tasarım, test üretimi, hata ayıklama ve dokümantasyon | Veritabanı şeması, ayrı örnek veri betikleri, PostgreSQL entegrasyon testleri |
 | Codex | Veritabanı doğrulaması ve performans analizi | Temiz kurulum ile yükseltme karşılaştırması, kısıt testleri ve profil sorgusunun iyileştirilmesi |
+| Claude (claude.ai) ve Claude Code (Opus 5.5) — Frontend | Kod inceleme, planlama, refactor, hata ayıklama ve doğrulama | Mesajlar ve bildirimler, modüllere bölme, CSP ve XSS koruması, CI'daki `%VITE_` kontrolü, üretim CSS'indeki `backdrop-filter` hatası |
 
 [Yapay zekâ kullanım kaydı](docs/yapay-zeka.md) ekip kararlarını, değiştirilen önerileri ve doğrulama örneklerini içerir.
 
@@ -185,7 +186,7 @@ Frontend/
 │   │   └── poller.js    # Otomatik yenileme zamanlayıcısı
 │   └── style.css        # Tüm arayüz stilleri (koyu/açık tema değişkenleri)
 ├── tests/               # Vitest testleri: services/, components/, pages/, utils/
-├── .env.example         # Örnek ortam değişkeni (VITE_API_BASE_URL)
+├── .env.example         # Örnek ortam değişkenleri (VITE_API_BASE_URL, VITE_SUPABASE_URL)
 └── index.html
 ```
 
@@ -203,6 +204,36 @@ Frontend/
 
 Tanımsız bir adres, giriş yapılmışsa `#home`'a, yapılmamışsa `#login`'e yönlendirilir.
 
+### 🖼 Ekran Görüntüleri
+
+![Giriş ekranı](images/arayuz/giris.png)
+
+Giriş: kullanıcı adı veya e-posta ve şifreyle oturum açılır; buradan kayıt ekranına geçilir.
+
+![Kayıt ekranı](images/arayuz/kayit.png)
+
+Kayıt: görünen ad, kullanıcı adı, e-posta ve şifreyle yeni hesap oluşturulur.
+
+![Ana sayfa](images/arayuz/anasayfa.png)
+
+Ana sayfa: "Takip ettiklerin" ve "Keşfet" sekmeleri, gönderi kutusu (280 karakter sayacıyla), sağda kullanıcı arama, gündem kartı ve önerilen kullanıcılar.
+
+![Gönderi ayrıntısı](images/arayuz/gonderiayrinti.png)
+
+Gönderi ayrıntısı (`#tweet/{id}`): gönderi ve altında yanıtları.
+
+![Profil sayfası](images/arayuz/profil.png)
+
+Profil: avatar, bio, konum, katılma tarihi, gönderi / takip edilen / takipçi sayıları; kendi profilinde "Profili Düzenle" ve "Çıkış Yap".
+
+![Mesajlar sayfası](images/arayuz/mesaj.png)
+
+Mesajlar: solda aranabilir sohbet listesi, sağda seçilen kişiyle sohbet ve mesaj yazma alanı.
+
+![Bildirimler sayfası](images/arayuz/bildirim.png)
+
+Bildirimler: yanıt ve takip bildirimleri; yanıtlarda gönderinin metni de görünür.
+
 ### 🏗 Mimari
 
 - **Router:** adres çubuğundaki `#` kısmına göre sayfa seçilir; giriş gerektiren sayfalar `requireAuth()` ile korunur.
@@ -216,7 +247,7 @@ Tanımsız bir adres, giriş yapılmışsa `#home`'a, yapılmamışsa `#login`'e
 ### 🧪 Kalite
 
 - **ESLint** ile kod kalitesi kontrol edilir.
-- **Vitest** ile 30 dosyada 411 test çalışır. Testler gerçek backend'e gitmez, `fetch` taklit edilir.
+- **Vitest** ile 32 dosyada 415 test çalışır. Testler gerçek backend'e gitmez, `fetch` taklit edilir.
 - Lint, testler ve üretim derlemesi **GitHub Actions** CI hattında otomatik çalışır.
 
 ```powershell
@@ -288,6 +319,18 @@ dotnet run --project Backend\Backend.csproj
 ```
 
 Bağlantı değerlerini Supabase **Session pooler** ayarlarından alın; `<...>` alanlarını gerçek değerlerle değiştirin. Gerçek veritabanı şifresini veya JWT sırrını kaynak koduna, `appsettings.json` dosyasına ya da GitHub'a eklemeyin. Başlatma tamamlandığında terminalde gösterilen `/swagger` adresini açın. API uçları, istek biçimleri ve güvenlik ayrıntıları için [`docs/backend.md`](docs/backend.md) dosyasına bakın.
+
+---
+
+## 🧩 Karşılaşılan Zorluklar ve Çözümler
+
+### Frontend
+
+- **CSP ve avatarlar:** PR #25'te eklenen CSP, örnek verideki `i.pravatar.cc` avatarlarını engelliyordu ve Supabase için her projeye izin veren `*.supabase.co` joker karakterini kullanıyordu. → İlki Yusuf'un manuel testinde, ikincisi SonarQube taramasında bulundu. → `i.pravatar.cc` CSP'ye eklendi; joker karakterin yerine `VITE_SUPABASE_URL`'den gelen tek proje adresi geldi, değişken tanımsızsa Supabase kaynağı hiç yazılmıyor. → `808fee6` (PR #27), `5f99e97`
+- **CI'da doldurulmamış değişken:** CI'daki build ortam değişkeni almadığı için CI'ın ürettiği `dist/index.html`'deki CSP'de `%VITE_API_BASE_URL%` metni olduğu gibi kalıyordu. → Yerelde `.env` olmadan build alınıp `dist/index.html` incelenerek doğrulandı. → Build adımına örnek değerler verildi; `%VITE_` kalırsa CI'ı kıran bir kontrol adımı eklendi. → `33ad551`
+- **lightningcss ve `backdrop-filter`:** Üretim paketinde yarı saydam başlıklar (Ana Sayfa, profil, mobil alt menü) bulanıklaşmıyor, arkadaki yazı okunuyordu; `npm run dev`'de sorun yoktu. → Üretim paketinin tarayıcı kontrolündeki ekran görüntülerinde fark edildi; küçültülmüş CSS'te standart `backdrop-filter` satırının silindiği görüldü. lightningcss bu satır `-webkit-` satırından önce yazılınca onu siliyordu. → Satırların sırası değiştirildi, küçültmeden sonra standart satırların korunduğunu kontrol eden test eklendi. → `e7a5fd2`
+
+<!-- Backend, Veritabanı ve Test alt başlıklarını ilgili üyeler ekleyecek -->
 
 ---
 
