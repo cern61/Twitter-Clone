@@ -5,21 +5,19 @@ Bu belge, uygulamanın tarayıcıda baştan sona denenmesi için hazırlanan sen
 | Bilgi | Değer |
 |-------|-------|
 | Test eden | Yusuf Ali Başer (Claude ile birlikte; senaryolar Claude in Chrome ile tarayıcıda yürütüldü) |
-| Tarih | 16 Aralık 2026 (ilk tur), 17 Aralık 2026 (yeniden deneme) |
+| Tarih | 16 Aralık 2026 (ilk tur), 17 Aralık 2026 (yeniden deneme), 22 Aralık 2026 (T23 Paylaş adımı) |
 | Sürüm (commit) | İlk tur: `bc13772` (PR #19 ve #20 sonrası). Yeniden deneme: `448ce22` (PR #25 ve kullanıcı arama sonrası) |
 | Ortam | GitHub Codespaces: PostgreSQL 15 (Docker) + backend + frontend; VS Code port yönlendirmesiyle `localhost` üzerinden |
 | Tarayıcı | Google Chrome (Windows) |
 
 ## Sonuç özeti
 
-| Toplam | Geçti | Kaldı | Denenmedi |
-|--------|-------|-------|-----------|
 | Tur | Toplam | Geçti | Kaldı |
 |-----|--------|-------|-------|
 | İlk tur (16 Aralık, `bc13772`) | 23 | 21 | 2 |
 | Yeniden deneme sonrası (17 Aralık, `448ce22`) | 23 | **23** | 0 |
 
-İlk turda kalan iki senaryo (T16 olmayan profil, T23 arama) ve iki küçük bulgu düzeltildi ve yeniden denenerek geçti. T23'teki Paylaş adımı panoya yazdığı için denenmedi. Yeniden denemede yeni bir bulgu çıktı: örnek verideki profil fotoğrafları CSP yüzünden yüklenmiyor (bkz. Bulunan hatalar).
+İlk turda kalan iki senaryo (T16 olmayan profil, T23 arama) ve iki küçük bulgu düzeltildi ve yeniden denenerek geçti. İlk iki turda denenmeyen T23 Paylaş adımı 22 Aralık'ta (`19c2bea`) denendi ve geçti. Yeniden denemede çıkan yeni bulgu (örnek verideki profil fotoğraflarının CSP yüzünden yüklenmemesi) PR #27 ile düzeltildi (bkz. Bulunan hatalar).
 
 ## Kapsam
 
@@ -129,7 +127,7 @@ JWT sırrı her başlatmada yeniden üretilir; backend yeniden başlarsa tarayı
 | T20 | Çıkış yapma | Giriş yapılmış | 1. Profilde **Çıkış Yap**'a tıkla.<br>2. Adresi `#home` yap. | Giriş sayfasına dönülür; oturum silinir, korumalı sayfalar açılmaz. | ✅ | Eski plandaki "henüz bağlanmamış menü öğeleri" senaryosunun yerine geldi (sayfalar artık var). |
 | T21 | Mesajlaşma | `ayse_kaya` ve `mehmet_demir` | 1. **Mesajlar** → `cem_ozturk` sohbetini aç.<br>2. `mehmet_demir` sohbetinde `Manuel test mesajı <img src=x onerror=alert(2)>` gönder.<br>3. `mehmet_demir` ile giriş yapıp sohbete bak.<br>4. Bir profilde **Mesaj** düğmesine tıkla.<br>5. Boş ya da boşluklu mesaj göndermeyi dene. | 1. Mesajlar düz metin, okunmamış sayısı 1 azalır.<br>2. Mesaj ve liste önizlemesi düz metin.<br>3. Mehmet'te okunmamış görünür, açınca okundu olur.<br>4. O kişiyle sohbet açılır.<br>5. Mesaj gönderilmez. | ✅ | Mesajlar sayacı 2 → 1 (Ayşe), 2 → 1 (Mehmet). Boş mesajda **Gönder** aktif görünüyor ama istek gitmiyor. |
 | T22 | Bildirimler | `mehmet_demir` → `ayse_kaya` | 1. Mehmet, Ayşe'nin bir tweetini beğenir (T08 ve T19'daki takipler de bildirim üretir).<br>2. Ayşe **Bildirimler**'e bakar.<br>3. **Tümünü okundu işaretle**. | 1-2. "Mehmet Demir gönderini beğendi", "… seni takip etmeye başladı" en üstte, menüde sayaç.<br>3. Sayaç sıfırlanır, sayfa değişince de sıfır kalır. | ✅ | Sayaç 10 → 0. |
-| T23 | Tweet detay, Paylaş ve kullanıcı arama | Giriş yapılmış | 1. Bir tweetin `#tweet/<id>` adresini aç.<br>2. Bir tweette **Paylaş**'a bas.<br>3. Sağdaki arama kutusuna `meh` yaz, sonuca tıkla.<br>4. Olmayan bir ad ve `<img src=x onerror=alert(9)>` yaz. | 1. Tweet ve yanıtları görünür.<br>2. Bağlantı kopyalanır, "Bağlantı kopyalandı" yazar.<br>3. Eşleşen kullanıcılar listelenir, tıklayınca profil açılır.<br>4. "Kullanıcı bulunamadı.", kod çalışmaz. | ✅ | İlk turda ❌ (arama kutusu çalışmıyordu). `448ce22`'de İpek'in kullanıcı aramasıyla geçti: `meh` → "Mehmet Demir @mehmet_demir", tıklayınca profil açıldı; olmayan adda "Kullanıcı bulunamadı."; XSS denemesi çalışmadı. 2. adım panoya yazdığı için denenmedi. "Gündem" bölümü hâlâ "Çok yakında". |
+| T23 | Tweet detay, Paylaş ve kullanıcı arama | Giriş yapılmış | 1. Bir tweetin `#tweet/<id>` adresini aç.<br>2. Bir tweette **Paylaş**'a bas.<br>3. Sağdaki arama kutusuna `meh` yaz, sonuca tıkla.<br>4. Olmayan bir ad ve `<img src=x onerror=alert(9)>` yaz. | 1. Tweet ve yanıtları görünür.<br>2. Bağlantı kopyalanır, "Bağlantı kopyalandı" yazar.<br>3. Eşleşen kullanıcılar listelenir, tıklayınca profil açılır.<br>4. "Kullanıcı bulunamadı.", kod çalışmaz. | ✅ | İlk turda ❌ (arama kutusu çalışmıyordu). `448ce22`'de İpek'in kullanıcı aramasıyla geçti: `meh` → "Mehmet Demir @mehmet_demir", tıklayınca profil açıldı; olmayan adda "Kullanıcı bulunamadı."; XSS denemesi çalışmadı. 2. adım 22 Aralık'ta (`19c2bea`) denendi: Burak Çelik'in tweetinde **Paylaş**'a basınca butonun yanında "Bağlantı kopyalandı" yazdı ve 2 saniye sonra kayboldu; panoda `http://localhost:5173/#tweet/<id>` adresi vardı. Bu adres açılınca tweet ve 5 yanıtı göründü. "Gündem" bölümü hâlâ "Çok yakında". |
 
 ## Bulunan hatalar
 
