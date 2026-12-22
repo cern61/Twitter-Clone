@@ -1,4 +1,4 @@
-# YAPAY ZEKA DESTEKLİ YAZILIM GELİŞTİRME
+# TWITTER CLONE
 
 **Ders:** Yapay Zeka Destekli Yazılım Geliştirme
 
@@ -8,9 +8,9 @@
 
 | Üye | Sorumluluk Alanı |
 |-----|------------------|
-| İpek Hellaçoğlu | Backend Entegrasyon|
+| İpek Hellaçoğlu | Backend |
 | Ahmet Yasin Geldi | Database |
-| Ceren Naz Dervişoğlu | Backend Api|
+| Ceren Naz Dervişoğlu | Backend| 
 | Yusuf Ali Başer | Test |
 | Yunus Emre Bulut | Frontend |
 
@@ -35,7 +35,7 @@ kişiselleştirilmiş bir zaman tünelinde içerik görebildiği bir Twitter klo
 | Test | xUnit, ASP.NET Core WebApplicationFactory, SQLite (bellek içi), Testcontainers (PostgreSQL), Vitest (frontend) |
 | Kod kalitesi | SonarQube |
 | Versiyon kontrol | Git & GitHub |
-| Mimari | Katmanlı istemci-sunucu: Vanilla JS SPA (pages → controllers → services) + ASP.NET Core 8 Minimal API (Endpoints → Services → EF Core `DbContext`) + PostgreSQL |
+| Mimari | Katmanlı istemci-sunucu: Vanilla JS SPA (pages → controllers → services) + ASP.NET Core 8 Minimal API (Endpoints → EF Core `DbContext`; ortak işler `Services` altında) + PostgreSQL |
 
 ---
 
@@ -48,6 +48,7 @@ Yapay zeka bu projede **geliştirme aracı** olarak kullanılmıştır.
 | GitHub Copilot (Copilot SDK, VS Code) | Kod geliştirme, hata ayıklama ve dokümantasyon | ASP.NET Core backend'in oluşturulması, derleme hatalarının giderilmesi ve çalıştırma/API yönergelerinin hazırlanması |
 | Claude ve Claude Code | Tasarım, test üretimi, hata ayıklama ve dokümantasyon | Veritabanı şeması, ayrı örnek veri betikleri, PostgreSQL entegrasyon testleri |
 | Codex | Veritabanı doğrulaması ve performans analizi | Temiz kurulum ile yükseltme karşılaştırması, kısıt testleri ve profil sorgusunun iyileştirilmesi |
+| Claude — Backend | Copilot ile kurulan altyapının geliştirilmesi, hata düzeltme ve mimari dokümantasyon | Mesaj ve bildirim uçları, akış ve emoji düzeltmeleri, ayrılmış kullanıcı adları, ADR-0002 ve diyagramlar |
 | Claude (claude.ai) ve Claude Code (Opus 5.5) — Frontend | Kod inceleme, planlama, refactor, hata ayıklama ve doğrulama | Mesajlar ve bildirimler, modüllere bölme, CSP ve XSS koruması, CI'daki `%VITE_` kontrolü, üretim CSS'indeki `backdrop-filter` hatası |
 
 [Yapay zekâ kullanım kaydı](docs/yapay-zeka.md) ekip kararlarını, değiştirilen önerileri ve doğrulama örneklerini içerir.
@@ -285,11 +286,34 @@ Backend/
 ├── Data/        # EF Core DbContext ve PostgreSQL eşlemeleri
 ├── Endpoints/   # Authentication, kullanıcı, tweet, akış, mesaj ve bildirim uçları
 ├── Models/      # User, Tweet, Like, Follow, Message ve Notification varlıkları
-├── Services/    # JWT, ortak API yardımcıları, cursor sayfalama ve bildirim oluşturma
-├── Program.cs   # DI, JWT, CORS, hata yönetimi ve endpoint kaydı
+├── Services/    # JWT, ortak API yardımcıları, cursor sayfalama, bildirim oluşturma ve Supabase Storage
+├── Program.cs   # DI, JWT, CORS, istek sınırı, hata yönetimi ve endpoint kaydı
 └── appsettings.json
 ```
 <img src="images/api.png" alt="Backend Api" width="600" height="400">
+
+### Backend Mimarisi
+
+Endpoint'ler isteği doğrular ve `AppDbContext`'i doğrudan kullanır; arada zorunlu bir servis veya repository katmanı yoktur. `Services/` yalnızca birden fazla uçta gereken veya dış sisteme giden kodu içerir.
+
+```mermaid
+flowchart TB
+    SPA["Frontend (Vanilla JS)"] -->|"HTTP + JSON, Bearer JWT"| PIPE
+
+    subgraph API["Backend — ASP.NET Core 8"]
+        PIPE["Program.cs<br/>hata yönetimi → CORS → istek sınırı → JWT → yetki"]
+        PIPE --> EP["Endpoints/<br/>Auth · User · Tweet · Feed · Message · Notification"]
+        EP <-->|"istek / yanıt DTO'ları"| DTO["Contracts/"]
+        EP -->|"ortak işler"| SVC["Services/<br/>ApiHelpers · TweetPaging · NotificationWriter<br/>JwtTokenService · SupabaseStorageService"]
+        EP -->|"sorgu ve kayıt"| DB["Data/AppDbContext<br/>Models/ varlıkları"]
+        SVC --> DB
+    end
+
+    DB -->|"EF Core + Npgsql"| PG[("Supabase PostgreSQL")]
+    SVC -->|"avatar, HTTPS"| ST[("Supabase Storage")]
+```
+
+Gerekçe ve değerlendirilen alternatifler: [ADR-0002 — Backend mimarisi](docs/adr/0002-backend-mimarisi.md). Bir isteğin adım adım akışı: [`docs/backend.md`](docs/backend.md#örnek-istek-akışı-yanıt-yazma).
 
 ### Modüller ve Görevler
 
@@ -330,7 +354,13 @@ Bağlantı değerlerini Supabase **Session pooler** ayarlarından alın; `<...>`
 - **CI'da doldurulmamış değişken:** CI'daki build ortam değişkeni almadığı için CI'ın ürettiği `dist/index.html`'deki CSP'de `%VITE_API_BASE_URL%` metni olduğu gibi kalıyordu. → Yerelde `.env` olmadan build alınıp `dist/index.html` incelenerek doğrulandı. → Build adımına örnek değerler verildi; `%VITE_` kalırsa CI'ı kıran bir kontrol adımı eklendi. → `33ad551`
 - **lightningcss ve `backdrop-filter`:** Üretim paketinde yarı saydam başlıklar (Ana Sayfa, profil, mobil alt menü) bulanıklaşmıyor, arkadaki yazı okunuyordu; `npm run dev`'de sorun yoktu. → Üretim paketinin tarayıcı kontrolündeki ekran görüntülerinde fark edildi; küçültülmüş CSS'te standart `backdrop-filter` satırının silindiği görüldü. lightningcss bu satır `-webkit-` satırından önce yazılınca onu siliyordu. → Satırların sırası değiştirildi, küçültmeden sonra standart satırların korunduğunu kontrol eden test eklendi. → `e7a5fd2`
 
-<!-- Backend, Veritabanı ve Test alt başlıklarını ilgili üyeler ekleyecek -->
+### Backend
+
+- **Silinen tweetler akışta görünüyordu:** `ProjectTweets` içindeki `IgnoreQueryFilters()` yalnızca alt sorgunun değil, tüm sorgunun soft delete filtresini kapatıyordu. → Yusuf'un tweet akışı testi yakaladı. → `TweetPaging.ReadAsync` içine açık `DeletedAt == null` şartı eklendi. → `2e611bd`
+- **Tekrarlanan bildirimler:** Beğen, geri al, tekrar beğen sırası ikinci bir bildirim eklemeye çalışıp veritabanındaki benzersizlik kısıtına takılırdı. → Bildirim `on conflict do nothing` ile, asıl kayıtla aynı transaction içinde yazılıyor; tekrar eden kayıt sessizce atlanıyor. → `bfe968c`, `3e88278`
+- **Kullanıcı adı ve adres çakışması:** `search` adıyla kayıt olunabiliyordu, ama `/api/users/search` arama ucuna gittiği için bu kişinin profili açılamıyordu (`suggestions` için de aynı). → Frontend'in kullandığı adresleri değiştirmek yerine bu iki ad kayıtta reddediliyor.
+
+<!-- Veritabanı ve Test alt başlıklarını ilgili üyeler ekleyecek -->
 
 ---
 

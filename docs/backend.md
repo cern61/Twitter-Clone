@@ -50,7 +50,11 @@ Geliştirme ortamında Swagger UI `/swagger` adresindedir; `/health` veritabanı
 | `PUT` | `/api/notifications/read` | Evet | Tüm bildirimleri okundu yapar; `204` döner |
 | `PUT` | `/api/notifications/{id}/read` | Evet | Tek bildirimi okundu yapar; başkasının bildirimi için `404` döner |
 
-Kimlik doğrulamalı istekler `Authorization: Bearer <token>` başlığı kullanır. Akış, tweet, yanıt, mesaj ve bildirim listeleri `(created_at, id)` sıralı cursor ile 20 kayıt döndürür; devam etmek için yanıtın `nextCursor` değerini `?cursor=` parametresine verin. Son sayfada `nextCursor` `null` olur. Bozuk veya 512 karakterden uzun bir cursor `400` (`cursor: "Cursor biçimi geçersiz."`) döner.
+Kimlik doğrulamalı istekler `Authorization: Bearer <token>` başlığı kullanır. Token 30 dakika geçerlidir; yenileme (refresh) token'ı yoktur, süre dolunca yeniden giriş gerekir.
+
+`/api/auth` uçları IP başına dakikada 10 istekle sınırlıdır (giriş ve kayıt aynı sayacı paylaşır). Sınır aşılınca `429`, `Retry-After` başlığı ve Türkçe hata mesajı döner. Değerler `RateLimiting:Auth:PermitLimit` ve `RateLimiting:Auth:WindowSeconds` ayarlarıyla değiştirilebilir.
+
+Akış, tweet, yanıt, mesaj ve bildirim listeleri `(created_at, id)` sıralı cursor ile 20 kayıt döndürür; devam etmek için yanıtın `nextCursor` değerini `?cursor=` parametresine verin. Son sayfada `nextCursor` `null` olur. Bozuk veya 512 karakterden uzun bir cursor `400` (`cursor: "Cursor biçimi geçersiz."`) döner.
 
 ## Davranış ve güvenlik
 
@@ -59,12 +63,34 @@ Kimlik doğrulamalı istekler `Authorization: Bearer <token>` başlığı kullan
 - Tweet, profil, takip ve beğeni doğrulamaları API'de yapılır; veritabanı kısıtları da korunur.
 - Silinen tweetler içerik ve silinme durumu ile yer tutucu olarak dönebilir; akışlarda listelenmez. Silinmiş tweetlere yanıt/beğeni oluşturulamaz.
 - Kişi kendini takip edemez ve kendine mesaj gönderemez; ikisi de `400` döner.
-- Kullanıcı aramasında baştaki `@` yok sayılır. Arama `lower(...) LIKE ... ESCAPE` ile yapılır; `%` ve `_` joker karakter değil düz metin olarak aranır (kullanıcı adlarında `_` sık geçer). Not: `search` adlı bir kullanıcının profili `/api/users/search` adresiyle çakışır; kullanıcı adı `suggestions` için de aynısı geçerlidir.
+- Kullanıcı aramasında baştaki `@` yok sayılır. Arama `lower(...) LIKE ... ESCAPE` ile yapılır; `%` ve `_` joker karakter değil düz metin olarak aranır (kullanıcı adlarında `_` sık geçer).
+- `search` ve `suggestions` kullanıcı adı olarak alınamaz (büyük/küçük harf fark etmez); kayıt `400` döner. Bu adlar `/api/users/search` ve `/api/users/suggestions` yollarıyla çakışır ve profil sayfası açılamazdı. Liste `UserEndpoints.ReservedUsernames` içindedir; `/api/users` altına yeni bir sabit `GET` yolu eklenirse oraya da yazılmalıdır.
 - Mesaj içeriği, tweet ve profil alanları gibi `EnumerateRunes()` ile sayılır; emoji tek karakterdir.
 - `GET /api/messages/{username}` sohbeti açan kişiye karşı tarafın gönderdiği okunmamış mesajları okundu yapar. Okunma zamanı SQL tarafında üretilir, bu sayede `read_at >= created_at` kısıtı bozulmaz.
 - Bildirimler yalnızca sahibine görünür. Başkasının bildirimini okundu yapma girişimi, bildirimin varlığını sızdırmamak için `403` değil `404` döner.
 - Avatar yükleme: yalnızca JPEG, PNG ve WebP kabul edilir, dosya en fazla 4 MB olabilir. `Content-Type` başlığına güvenilmez; dosyanın ilk baytları (imza) ayrıca kontrol edilir. Gövde 4 MB + 64 KB'tan büyükse form okunmadan `413` döner.
 - Veritabanı hataları genel hata yanıtlarına çevrilir; ayrıntılar yalnızca sunucu loglarına yazılır. PostgreSQL kodları şöyle eşlenir: `23505` (unique) → `409`, `23514` (check) → `400`, `23503` (foreign key) → `404`. Aynı anda gelen iki kayıt veya takip isteği bu sayede `500` yerine `409` alır.
+
+## Tehditler ve önlemler
+
+| Tehdit | Önlem | Doğrulayan test |
+|---|---|---|
+| Art arda şifre deneme | `/api/auth` için IP başına istek sınırı | `AuthRateLimitTests` |
+| Hesap var mı diye yoklama (giriş) | Olmayan kullanıcı ve yanlış şifre aynı `401` yanıtını alır | `AuthFlowTests` |
+| Veritabanı sızarsa şifrelerin okunması | BCrypt (work factor 12); şifre ve hash yanıtlarda dönmez | `AuthFlowTests` |
+| Sahte veya süresi dolmuş token | İmza, issuer, audience ve süre doğrulanır | `TweetEndpointsTests`, `JwtTokenServiceTests` |
+| Başkasının verisini değiştirme veya okuma | Kullanıcı kimliği istek gövdesinden değil token'dan alınır; tweet silmede sahiplik kontrol edilir (`403`), bildirim ve sohbetler yalnızca sahibine açıktır | `TweetFlowTests`, `SocialFlowPostgresTests` |
+| SQL injection | EF Core sorguları ve `ExecuteSqlInterpolatedAsync` değerleri parametre olarak gönderir | Kod incelemesi |
+| Zararlı bağlantı (`javascript:`, `data:`) | Web sitesi ve avatar için yalnızca `http/https` | `ProfileAndFollowEndpointsTests` |
+| Görsel gibi gösterilen dosya | Tür, boyut ve dosya imzası kontrolü | `AvatarAndSuggestionTests` |
+| Gizli bilgilerin repoya girmesi | `user-secrets` / ortam değişkeni; eksik veya 32 bayttan kısa JWT sırrında uygulama açılmaz | Kod incelemesi |
+
+**Bilinen sınırlar**
+
+- Çıkış yalnızca tarayıcıdaki oturumu siler. Çalınan bir token süresi dolana kadar (en fazla 30 dakika) geçerli kalır; sunucuda iptal listesi yoktur.
+- İstek sınırı doğrudan bağlanan IP'ye bakar. API bir ters vekil sunucu (reverse proxy) arkasına konursa tüm kullanıcılar aynı IP'den gelmiş görünür; o durumda `ForwardedHeaders` ayarı gerekir.
+- Kayıt ucu, kullanıcı adının veya e-postanın kullanımda olduğunu söyler. Kullanıcıya anlaşılır hata vermek için bilinçli olarak böyledir; toplu yoklamayı istek sınırı yavaşlatır.
+- Uygulamanın içinde bir dil modeli çalışmaz. Bu yüzden prompt injection riski üründe yoktur; yapay zekâ yalnızca geliştirme aracıdır.
 
 ## Bildirimlerin oluşturulması
 
@@ -75,9 +101,49 @@ Veritabanında trigger yoktur; bildirimleri backend `Services/NotificationWriter
 - Kişi kendi tweetini beğendiğinde veya yanıtladığında bildirim oluşmaz.
 - Beğeni veya takip geri alınınca bildirim silinmez.
 
+## Örnek istek akışı: yanıt yazma
+
+Bir tweete yanıt yazıldığında (`POST /api/tweets`, `parentId` dolu) olanlar:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor K as Kullanıcı (frontend)
+    participant P as Program.cs (JWT, yetki)
+    participant E as TweetEndpoints.CreateAsync
+    participant N as NotificationWriter
+    participant D as PostgreSQL
+
+    K->>P: POST /api/tweets { content, parentId }
+    alt Token yok veya geçersiz
+        P-->>K: 401
+    end
+    P->>E: Doğrulanmış istek
+    alt İçerik boş veya 280 karakterden uzun
+        E-->>K: 400 ValidationProblem
+    end
+    E->>D: Üst tweetin yazarını oku
+    alt Üst tweet yok veya silinmiş
+        E-->>K: 404
+    end
+    rect rgba(128, 128, 128, 0.15)
+        Note over E,D: Tek transaction
+        E->>D: Yanıtı ekle (SaveChanges)
+        E->>N: AddAsync(yazar, yanıtlayan, reply)
+        N->>D: insert ... on conflict do nothing
+        E->>D: commit
+    end
+    E->>D: Yanıtı DTO olarak oku (ProjectTweets)
+    E-->>K: 201 TweetResponse
+```
+
+Kişi kendi tweetini yanıtlarsa `NotificationWriter` kayıt eklemeden döner. Transaction içinde hata olursa yanıt da bildirim de yazılmaz; hata `Program.cs` içindeki ortak hata yönetiminde HTTP koduna çevrilir.
+
 ## Mimari kararlar
 
-- **Minimal API:** Uç noktalar her modül için ayrı bir statik sınıfta (`AuthEndpoints`, `UserEndpoints`, `TweetEndpoints`, `FeedEndpoints`, `MessageEndpoints`, `NotificationEndpoints`) `MapGroup` ile tanımlanır ve `Program.cs`'te extension metotlarıyla kaydedilir. Proje küçük olduğu için controller sınıfları ve ayrı bir servis/repository katmanı kullanılmadı.
-- **DbContext doğrudan enjekte edilir:** EF Core'un `DbContext`'i zaten bir unit of work ve repository görevi gördüğü için üzerine ayrı bir repository katmanı eklenmedi. Birden fazla uçta tekrar eden sorgular `Services/` altında toplandı: `ApiHelpers` (profil ve tweet projeksiyonu, cursor kodlama), `TweetPaging` (sayfalama) ve `NotificationWriter` (bildirim yazımı).
+Alternatifler ve kabul edilen bedeller [ADR-0002](adr/0002-backend-mimarisi.md) içindedir. Bileşen diyagramı README'nin [Backend Mimarisi](../README.md#backend-mimarisi) bölümündedir.
+
+- **Minimal API:** Uç noktalar her modül için ayrı bir statik sınıfta (`AuthEndpoints`, `UserEndpoints`, `TweetEndpoints`, `FeedEndpoints`, `MessageEndpoints`, `NotificationEndpoints`) `MapGroup` ile tanımlanır ve `Program.cs`'te extension metotlarıyla kaydedilir. Proje küçük olduğu için controller sınıfları ve her isteğin geçtiği ayrı bir servis/repository katmanı kullanılmadı.
+- **DbContext doğrudan enjekte edilir:** EF Core'un `DbContext`'i zaten bir unit of work ve repository görevi gördüğü için üzerine ayrı bir repository katmanı eklenmedi. Birden fazla uçta tekrar eden kod `Services/` altında toplandı: `ApiHelpers` (profil ve tweet projeksiyonu, cursor kodlama), `TweetPaging` (sayfalama) ve `NotificationWriter` (bildirim yazımı). Token üretimi (`JwtTokenService`) ve avatar yükleme (`SupabaseStorageService`) de buradadır.
 - **DTO'lar** `Contracts/ApiModels.cs` içinde `record` tipindedir; varlıklar (`Models/`) yanıt olarak doğrudan dönmez, bu sayede parola hash'i gibi alanlar dışarı çıkmaz.
 - **`AppDbContext` içindeki `isPostgreSql` dalları:** Üretimde PostgreSQL (`citext`, `gen_random_uuid()`, `now()`) kullanılır. Bellek içi SQLite entegrasyon testleri bu özellikleri desteklemediği için eşlemede sağlayıcıya göre küçük farklar vardır. Gerçek PostgreSQL davranışı ayrıca Testcontainers testleriyle doğrulanır.

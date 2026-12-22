@@ -270,6 +270,73 @@ Ahmet Yasin'in talebiyle Codex iki kurulum yolunu geçici PostgreSQL üzerinde k
 
 PR #19 ve #25'te Claude Code ile hazırlanan commit'lerde `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` satırı vardır (`e2da934` hariç). 22 Aralık'taki `5f99e97` ve `2ca18d9` de Claude Code ile hazırlandı, ama bu satır eklenmedi. Paylaşılan geçmişi yeniden yazmamak için bu iki commit değiştirilmedi; aynı günün `33ad551` ve `e7a5fd2` commit'lerinde satır vardır.
 
+## Backend API (Ceren Naz Dervişoğlu) — GitHub Copilot ve Claude
+
+### Çalışma şekli
+
+1. **Temel altyapı — GitHub Copilot:** Backend'in ilk sürümü (`75ea164`, 29 Ekim) Copilot ile kuruldu: kimlik doğrulama, kullanıcı, tweet ve akış uçları, `AppDbContext`, JWT ve hata yönetimi.
+2. **Geliştirme ve devamı — Claude:** Sonraki backend işleri Claude ile yapıldı: mesaj ve bildirim uçları (21 Kasım, `28afaa3`–`e8a2d47`), akış ve emoji düzeltmeleri (`2e611bd`), belgeler ve kod biçimi (`e689c05`). Bu commit'lerde `Co-Authored-By` satırı yoktur; paylaşılan geçmiş yeniden yazılmadığı için kayıt burada tutulur.
+3. **Teslim öncesi kontrol — Claude:** 22 Aralık 2026'da Ahmet Yasin'in ekip için çıkardığı görev listesi ve hocanın puanlama tablosu Claude'a (claude.ai, Opus 5.6) verildi. Claude repoyu okudu, backend maddelerini güncel `main` üzerinde kontrol etti ve değişiklikleri patch dosyaları olarak hazırladı. Kod, mimari belgeler ve bu kayıt ayrı commit'lere bölündü.
+
+| # | Konu | YZ ne önerdi | Sonuç | Commit / PR |
+|---|------|--------------|-------|-------------|
+| 1 | `search` / `suggestions` çakışması | Bu adları kayıtta reddetmek | Kabul; adresleri taşımak **elendi** | Bu bölümle aynı PR |
+| 2 | `CA1859` uyarısı | Parametre tipini `Dictionary` yapmak | Kabul | Bu bölümle aynı PR |
+| 3 | README'deki mimari açıklama | Kodu değil belgeyi düzeltmek | Kabul; yeni servis katmanı yazmak **elendi** | Bu bölümle aynı PR |
+| 4 | ADR-0002 ve diyagramlar | Kararı bedelleriyle birlikte yazmak | Kabul | Bu bölümle aynı PR |
+| 5 | Silinen tweetler akışta (Copilot'lu ilk sürüm) | `ProjectTweets` içinde `IgnoreQueryFilters()` | **YZ yanıldı**, düzeltildi | `75ea164` → `2e611bd` |
+| 6 | Emoji sayımı (Copilot'lu ilk sürüm) | Tweette `EnumerateRunes()`, profilde `string.Length` | **YZ yanıldı**, düzeltildi | `75ea164` → `2e611bd` |
+| 7 | Belgede eksik istek sınırı | İlk incelemede fark etmedi | **YZ yanıldı**, ikinci incelemede tamamlandı | `0ada388`, bu bölümle aynı PR |
+
+### 1. `search` ve `suggestions` kullanıcı adları
+
+- **Sorun:** Bu adlarla kayıt olunabiliyordu, ama `GET /api/users/search` profil yerine arama ucuna gidiyordu. `docs/backend.md` bunu bilinen bir sınır olarak not etmişti.
+- **YZ'nin önerisi:** İki adı `UserEndpoints` içinde, yolların hemen üstünde listelemek ve kayıtta büyük/küçük harf ayırmadan reddetmek.
+- **Elenen seçenek:** Arama ve öneri uçlarını başka bir adrese taşımak. Frontend servisleri ve mevcut testler bu adresleri kullandığı için aynı anda üç kişinin dosyasını değiştirmek gerekirdi.
+- **Doğrulama:** Claude'un çalışma ortamı NuGet'e erişemediği için test paketi orada çalıştırılamadı. Claude `AuthEndpoints.cs` ve `UserEndpoints.cs` dosyalarını, EF Core yerine taklit sınıflar koyduğu küçük bir uygulamada derleyip eski ve yeni kodu karşılaştırdı: eski kodda `search` kaydı `201`, yenisinde `search` ve `SUGGESTIONS` `400` döndü; `searchme` ikisinde de kaydoldu. Bu deneme gerçek testlerin yerine geçmez.
+- **İş bölümü:** Çakışmanın entegrasyon testi İpek'in görevi olduğu için bu değişikliğe eklenmedi.
+
+### 2. `CA1859` uyarısı
+
+- **Bulgu:** SonarQube, `ValidateOptionalUrl` metodunun `IDictionary` parametresine her zaman `Dictionary` verildiğini bildirdi.
+- **YZ'nin önerisi:** Parametre tipini `Dictionary<string, string[]>` yapmak. Metot `private` ve tüm çağrılar aynı tipte olduğu için davranış değişmiyor.
+- **Doğrulama:** Kod derlendi. Uyarının kapandığı, teslimden önceki SonarQube taramasında görülecek.
+
+### 3. README'deki mimari açıklama
+
+- **Sorun:** README backend için "Endpoints → Services → EF Core" yazıyordu. Kodda endpoint'ler `AppDbContext`'i doğrudan kullanıyor; `docs/backend.md` de ayrı bir servis katmanı olmadığını söylüyordu. İki belge birbiriyle çelişiyordu.
+- **YZ'nin önerisi:** README'yi koda göre düzeltmek ve bileşen diyagramı eklemek.
+- **Elenen seçenek:** README'yi doğru çıkarmak için araya servis katmanı eklemek. Teslimden hemen önce bütün endpoint'leri değiştirmek demekti ve bugünkü ihtiyaca katkısı yoktu.
+
+### 4. ADR-0002
+
+- **YZ'nin yaptığı:** [ADR-0002](adr/0002-backend-mimarisi.md) metnini mevcut koddan ve `docs/backend.md`'deki gerekçelerden yazdı. Kararın zayıf yanları da (iş kurallarının çoğunun yalnızca HTTP üzerinden sınanabilmesi, `UserEndpoints.cs` dosyasının 400 satırı geçmesi) kayda girdi.
+- **Sınır:** Karar 29 Ekim'de uygulandı, kayıt 22 Aralık'ta yazıldı. ADR bunu açıkça belirtir.
+
+### 5. Copilot'lu ilk sürüm: silinen tweetler akışta kalıyordu
+
+- **Hata:** İlk sürümdeki `ApiHelpers.ProjectTweets`, silinmiş üst tweeti gösterebilmek için alt sorguda `IgnoreQueryFilters()` kullanıyordu. EF Core bu çağrıyı sorgunun tamamına uygular; `AppDbContext`'teki soft delete filtresi akışlarda da devre dışı kalıyordu.
+- **Neden fark edilmedi:** Kod derleniyordu ve filtre `AppDbContext` içinde tanımlı görünüyordu. Hata ancak tweet atıp silen ve sonra akışa bakan bir testle ortaya çıktı (Yusuf, bkz. Test bölümü 3. madde).
+- **Düzeltme:** `TweetPaging.ReadAsync` içine açık `DeletedAt == null` şartı kondu. Akış, profil ve yanıt listeleri bu metottan geçtiği için tek satır hepsini düzeltti (`2e611bd`).
+
+### 6. Copilot'lu ilk sürüm: emoji iki farklı şekilde sayılıyordu
+
+- **Hata:** Aynı sürümde tweet uzunluğu `EnumerateRunes()` ile, görünen ad, bio ve konum ise `string.Length` ile ölçülüyordu. `Length` çoğu emojiyi 2 saydığı için 50 emojilik bir ad haksız yere reddediliyordu.
+- **Düzeltme:** Profil alanları da `EnumerateRunes().Count()` kullanıyor (`2e611bd`); sınır değerleri `EmojiLengthTests` sınıyor.
+
+### 7. Belgede eksik kalan istek sınırı
+
+- **Eksik:** Giriş ve kayıt uçlarındaki istek sınırı 16 Aralık'ta koda girmişti (`0ada388`), ama `docs/backend.md` bundan ve `429` yanıtından hiç söz etmiyordu. Claude ilk incelemede bunu atladı.
+- **Müdahale:** Ceren güncellenen üç belgeyi yeniden kontrol ettirdi. Belgeler kodla karşılaştırılınca eksik ortaya çıktı; istek sınırı, token süresi, tehdit tablosu ve bilinen sınırlar eklendi.
+
+### Backend'de yapay zekâ nerede yanıldı?
+
+1. **Kütüphane davranışı (5. madde):** `IgnoreQueryFilters()` çağrısının yalnızca alt sorguyu etkilediği varsayılmış gibi yazılmış kod, silinen tweetleri akışa geri getirdi.
+2. **Tutarlılık (6. madde):** Aynı kural iki dosyada farklı uygulandı.
+3. **Eksik inceleme (7. madde):** Belge, koddaki istek sınırını anlatmıyordu ve ilk kontrolde bu fark edilmedi.
+
+İlk iki hata derlemede görünmedi; biri testle, diğeri kod incelemesiyle bulundu. Üçüncüsü ikinci bir incelemeyle yakalandı.
+
 ## Diğer takım üyeleri
 
 Bu dosyaya her takım üyesi kendi YZ kullanım örneğini aynı biçimde ekleyebilir: YZ ne önerdi, ne kabul edildi veya reddedildi, nasıl müdahale edildi, hangi commit veya PR.
