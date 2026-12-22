@@ -2,10 +2,59 @@
 import io
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
 import run
+
+
+class VersionTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folder = Path(temp.name)
+        self.manifest = self.folder / "manifest.sha256"
+
+    def fixtures(self, *names):
+        entries = []
+        for name in names:
+            (self.folder / name).write_bytes(b"select 1;\r\n")
+            # Fixed reference digest for the LF version of the same SQL.
+            entries.append(f"4a45092ccf992ea92250053a80b931b787924ba61648f420555511b84f10ab6c  {name}")
+        self.manifest.write_text("\n".join(entries), encoding="utf-8")
+
+    def test_crlf_and_order(self):
+        self.fixtures("001_base.sql", "002_next.sql")
+        self.assertEqual([p.name for p in run.verified_changes(self.folder)],
+                         ["001_base.sql", "002_next.sql"])
+
+    def test_no_scripts(self):
+        with self.assertRaisesRegex(ValueError, "No SQL"):
+            run.verified_changes(self.folder)
+
+    def test_gap_and_duplicate(self):
+        for name in ("003_gap.sql", "001_duplicate.sql"):
+            with self.subTest(name=name):
+                self.fixtures("001_base.sql", name)
+                with self.assertRaisesRegex(ValueError, "Expected version 002"):
+                    run.verified_changes(self.folder)
+                (self.folder / name).unlink()
+
+    def test_modified_script(self):
+        self.fixtures("001_base.sql")
+        (self.folder / "001_base.sql").write_text("select 2;", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Manifest mismatch"):
+            run.verified_changes(self.folder)
+
+    def test_missing_file_or_manifest_entry(self):
+        self.fixtures("001_base.sql", "002_next.sql")
+        (self.folder / "002_next.sql").unlink()
+        with self.assertRaises(ValueError):
+            run.verified_changes(self.folder)
+        self.manifest.write_text("", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            run.verified_changes(self.folder)
 
 
 class DatabaseRunnerTests(unittest.TestCase):

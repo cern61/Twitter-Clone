@@ -29,6 +29,18 @@ PostgreSQL 15 veya üzeri gerekir. Takip bildirimlerinde boş `tweet_id` değerl
 |------------|----------|---------------------|
 | `001_mesajlar_bildirimler.sql` | `messages`, `notifications` tabloları | 13 Kasım 2026 tarihli `7f1b462` kaydına göre uygulandı |
 
+## Yeni SQL değişikliği ekleme
+
+1. [Değişiklik klasörüne](../database/changes/) bir sonraki üç basamaklı numarayla, örneğin `002_ornek.sql` adıyla tek bir işlem ekleyin. Eski dosyaları değiştirmeyin. Aynı değişikliği temiz kurulum için `schema.sql` içine işleyin.
+2. Depo kökünde aşağıdaki komutu kendi dosyanızın adıyla çalıştırın. Çıktıyı [manifest.sha256](../database/changes/manifest.sha256) sonuna ekleyin. UTF-8 metnin satır sonları LF olarak hesaplanır.
+
+```bash
+python -c "from pathlib import Path; import hashlib; p=Path('database/changes/002_ornek.sql'); print(hashlib.sha256(p.read_text(encoding='utf-8').encode()).hexdigest(), p.name, sep='  ')"
+```
+
+3. [Sürüm kontrolüne](../database/verify_version.sql) yeni değişikliğin doğrulanabilir sonuçlarını ekleyin. Bu dosya yalnızca şemayı okur. Mevcut 001 kontrolü tabloların RLS ayarlarını, bildirim benzersizliğini ve altı indeksin geçerliliğini sınar. Bir betiğin hangi tarihte uygulandığını kanıtlamaz.
+4. CI eksik, yinelenen, sırası bozuk veya içeriği kayıtla uyuşmayan değişiklikleri reddeder. Betikler geçici yükseltme veritabanında sırayla çalışır. Kurulumların şema dökümleri eşleşmelidir. PR incelemesinde önceki sürümlerin kayıtlarının değiştirilmediğini ayrıca kontrol edin.
+
 ## Otomatik kontroller
 
 Python 3.10+, tam Git geçmişi ve PostgreSQL 15+ araçları (`initdb`, `pg_ctl`, `createdb`, `psql`, `pg_dump`) PATH üzerinde olmalı. PostgreSQL kurulumunda `citext`, `pgcrypto` ve performans deneyi için `pg_trgm` bulunmalı. Linux'ta normal kullanıcıyla çalıştırın. Sığ klonda önce `git fetch --unshallow` gerekir.

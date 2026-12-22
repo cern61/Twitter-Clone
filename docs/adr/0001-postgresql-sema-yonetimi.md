@@ -35,4 +35,4 @@ EF Core, [AppDbContext](../../Backend/Data/AppDbContext.cs) üzerinden mevcut ta
 
 Depo kökünde `python database/tests/run.py` çalıştırılır. [Test aracı](../../database/tests/run.py) ayrı ortamlarda güncel şemayı ve örnek veri içeren ilk sürüm üzerine `001` yükseltmesini kurar. Şema dökümlerini karşılaştırır. Ardından her iki ortamda kısıtları, bildirimlerin kaynak olaylarla tutarlılığını ve erişim izinlerini sınar.
 
-İlk sürümden sonraki her yeni değişiklikte testin yükseltme zinciri de genişletilmelidir. Bu test, ortak Supabase ortamında hangi betiğin uygulandığını tespit etmez. Ortam sayısı arttığında veya elle sürüm takibi hataya yol açtığında otomatik bir değişiklik günlüğü ve migration aracı yeniden değerlendirilecektir.
+Test aracı [değişiklik listesini](../../database/changes/manifest.sha256) doğrular ve sıralı betikleri otomatik keşfeder. [Sürüm kontrolü](../../database/verify_version.sql) kurulu ortamdaki belirli şema özelliklerini salt okunur olarak sınar. Hangi betiğin ne zaman uygulandığı ayrıca kaydedilmelidir.
