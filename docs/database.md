@@ -38,7 +38,7 @@ PostgreSQL 15 veya üzeri gerekir. Takip bildirimlerinde boş `tweet_id` değerl
 python -c "from pathlib import Path; import hashlib; p=Path('database/changes/002_ornek.sql'); print(hashlib.sha256(p.read_text(encoding='utf-8').encode()).hexdigest(), p.name, sep='  ')"
 ```
 
-3. [Sürüm kontrolüne](../database/verify_version.sql) yeni değişikliğin doğrulanabilir sonuçlarını ekleyin. Bu dosya yalnızca şemayı okur. Mevcut 001 kontrolü tabloların RLS ayarlarını, bildirim benzersizliğini ve altı indeksin geçerliliğini sınar. Bir betiğin hangi tarihte uygulandığını kanıtlamaz.
+3. [Sürüm kontrolüne](../database/verify_version.sql) yeni değişikliğin doğrulanabilir sonuçlarını ekleyin. Bu dosya yalnızca şemayı okur. Mevcut 001 kontrolü tabloların RLS ayarlarını, bildirim benzersizliğini ve altı indeksin ve benzersiz olay indeksinin tablo, yöntem, sütun sırası, sıralama yönü ve kısmi filtre tanımlarını sınar. Bir betiğin hangi tarihte uygulandığını kanıtlamaz.
 4. CI eksik, yinelenen, sırası bozuk veya içeriği kayıtla uyuşmayan değişiklikleri reddeder. Betikler geçici yükseltme veritabanında sırayla çalışır. Kurulumların şema dökümleri eşleşmelidir. PR incelemesinde önceki sürümlerin kayıtlarının değiştirilmediğini ayrıca kontrol edin.
 
 ## Otomatik kontroller

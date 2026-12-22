@@ -86,8 +86,37 @@ def check(env):
         expect_rejection(db, "seed_mesaj_bildirim.sql", "messages veya notifications boş değil")
         sql(db, "-f", TESTS / "integrity.sql", "-f", TESTS / "constraints.sql")
         print(f"OK: {db} integrity + constraints", flush=True)
+    check_index_drift(sql)
     concurrency.check(env)
     sql("fresh", "-f", TESTS / "plans.sql")
+
+
+def check_index_drift(sql):
+    # Inject each fixture into a separate rolled-back transaction in the private cluster.
+    verify = (DB / "verify_version.sql").read_text(encoding="utf-8")
+    for name, replacement in (
+        ("ix_notifications_actor", None),
+        ("ix_notifications_recipient_created", "messages (recipient_id, created_at desc, id desc)"),
+        ("ix_messages_pair_created", "messages (recipient_id, sender_id, created_at desc, id desc)"),
+        ("ix_messages_recipient_created", "messages (recipient_id, created_at, id desc)"),
+        ("ix_notifications_recipient_unread", "notifications (recipient_id) where read_at is not null"),
+        ("ix_notifications_tweet", "notifications (tweet_id)"),
+    ):
+        # Each failing verification closes its connection, rolling back the fixture.
+        ddl = f"BEGIN; DROP INDEX public.{name};"
+        reason = "missing or invalid index"
+        if replacement:
+            ddl += f" CREATE INDEX {name} ON public.{replacement};"
+            reason = "wrong definition for"
+        try:
+            fixture = verify.replace("begin read only;", ddl, 1)
+            sql("fresh", input=fixture.encode(), stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError as error:
+            if f"001: {reason} {name}".encode() not in error.stderr:
+                raise
+        else:
+            raise RuntimeError(f"Accepted incorrect index: {name}")
+    sql("fresh", "-f", DB / "verify_version.sql")
 
 
 def main():

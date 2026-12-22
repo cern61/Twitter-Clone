@@ -2,26 +2,42 @@
 begin read only;
 do $$
 declare
-  required_index text;
+  expected record;
+  actual text;
+  required text;
 begin
   if (select count(*) from pg_tables where schemaname = 'public'
       and tablename in ('messages','notifications') and rowsecurity) <> 2 then
     raise exception '001: expected messages and notifications with RLS';
   end if;
-  if not exists (select from pg_index
-                 where indrelid = 'public.notifications'::regclass
-                   and indexrelid = to_regclass('public.notifications_unique_event')
-                   and indisunique and indnullsnotdistinct and indisvalid) then
-    raise exception '001: notification uniqueness is missing or invalid';
-  end if;
-  foreach required_index in array array[
-    'ix_messages_pair_created', 'ix_messages_recipient_created',
-    'ix_notifications_recipient_created', 'ix_notifications_recipient_unread',
-    'ix_notifications_actor', 'ix_notifications_tweet'
-  ] loop
-    if not exists (select from pg_index where indexrelid = to_regclass('public.' || required_index)
-                   and indisvalid) then
-      raise exception '001: missing or invalid index %', required_index;
+  -- PostgreSQL deparses these definitions in canonical form. Compare the
+  -- table, method, key order, direction and predicate, even for same-name indexes.
+  for expected in
+    select * from (values
+      ('ix_messages_pair_created', 'messages', '(sender_id, recipient_id, created_at DESC, id DESC)'),
+      ('ix_messages_recipient_created', 'messages', '(recipient_id, created_at DESC, id DESC)'),
+      ('ix_notifications_recipient_created', 'notifications', '(recipient_id, created_at DESC, id DESC)'),
+      ('ix_notifications_recipient_unread', 'notifications', '(recipient_id) WHERE (read_at IS NULL)'),
+      ('ix_notifications_actor', 'notifications', '(actor_id)'),
+      ('ix_notifications_tweet', 'notifications', '(tweet_id) WHERE (tweet_id IS NOT NULL)'),
+      ('notifications_unique_event', 'notifications',
+       '(recipient_id, actor_id, type, tweet_id) NULLS NOT DISTINCT')
+    ) as definitions(index_name, table_name, keys)
+  loop
+    select pg_get_indexdef(i.indexrelid) into actual
+    from pg_index i
+    where i.indexrelid = to_regclass('public.' || expected.index_name)
+      and i.indisvalid and i.indisready and i.indislive;
+
+    if actual is null then
+      raise exception '001: missing or invalid index %', expected.index_name;
+    end if;
+    required := format('CREATE %sINDEX %I ON public.%I USING btree %s',
+      case when expected.index_name = 'notifications_unique_event' then 'UNIQUE ' else '' end,
+      expected.index_name, expected.table_name, expected.keys);
+    if actual <> required then
+      raise exception '001: wrong definition for %', expected.index_name
+        using detail = format('Expected %s, found %s', required, actual);
     end if;
   end loop;
   raise notice '001: version checks passed';
