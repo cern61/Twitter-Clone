@@ -1,7 +1,9 @@
 """Run the SQL checks against a private, disposable PostgreSQL 15+ cluster."""
 import difflib
+import hashlib
 import os
 from pathlib import Path
+import re
 import secrets
 import socket
 import subprocess
@@ -14,6 +16,21 @@ BASE = "4ddedf1c4f350442e43d8934b409b9e6e8f4fafe"
 
 def run(*args, **kwargs):
     return subprocess.run(args, check=True, **kwargs)
+
+
+def verified_changes(folder):
+    """Validate the entire sequence before applying any SQL."""
+    files = sorted(folder.glob("*.sql"))
+    if not files:
+        raise ValueError("No SQL changes found")
+    entries = (folder / "manifest.sha256").read_text(encoding="utf-8").splitlines()
+    for version, (script, entry) in enumerate(zip(files, entries, strict=True), 1):
+        if not re.fullmatch(rf"{version:03d}_[a-z0-9_]+\.sql", script.name):
+            raise ValueError(f"Expected version {version:03d}, found {script.name}")
+        content = script.read_text(encoding="utf-8").encode("utf-8")
+        if entry != f"{hashlib.sha256(content).hexdigest()}  {script.name}":
+            raise ValueError(f"Manifest mismatch for {script.name}")
+    return files
 
 
 def check(env):
@@ -37,6 +54,7 @@ def check(env):
         return [line for line in data.replace("\r", "").splitlines(True)
                 if not line.startswith(("\\restrict ", "\\unrestrict "))]
 
+    changes = verified_changes(DB / "changes")
     sql("postgres", "-c", "create role anon nologin; create role authenticated nologin")
     for db in ("fresh", "upgrade"):
         run("createdb", db, env=env)
@@ -46,12 +64,16 @@ def check(env):
     sql("upgrade", input=old)
     # Real pre-001 data must survive the upgrade.
     sql("upgrade", "-f", DB / "seed.sql")
-    sql("upgrade", "-f", DB / "changes/001_mesajlar_bildirimler.sql")
+    for script in changes:
+        sql("upgrade", "-f", script)
+        print(f"Applied to temporary upgrade database: {script.name}", flush=True)
+    for database in ("fresh", "upgrade"):
+        sql(database, "-f", DB / "verify_version.sql")
     sql("fresh", "-f", DB / "seed.sql")
     diff = "".join(difflib.unified_diff(dump("fresh"), dump("upgrade"), "fresh", "upgrade"))
     if diff:
         raise RuntimeError(diff)
-    print("OK: schema.sql = pre-001 + 001", flush=True)
+    print(f"OK: schema.sql matches upgrade through {changes[-1].stem}", flush=True)
     # A missing name in the message joins must roll back the earlier notification inserts.
     sql("fresh", "-c", "update users set username='renamed' where username='mehmet_demir'")
     expect_rejection("fresh", "seed_mesaj_bildirim.sql", "47 örnek mesaj bekleniyordu")
