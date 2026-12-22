@@ -340,3 +340,18 @@ PR #19 ve #25'te Claude Code ile hazırlanan commit'lerde `Co-Authored-By: Claud
 ## Diğer takım üyeleri
 
 Bu dosyaya her takım üyesi kendi YZ kullanım örneğini aynı biçimde ekleyebilir: YZ ne önerdi, ne kabul edildi veya reddedildi, nasıl müdahale edildi, hangi commit veya PR.
+
+### İpek — Backend entegrasyonu ve testler
+
+#### 1. `InvalidCursor` temizliği önerisinin derleme hatasına yol açması
+- **YZ ne önerdi:** `UserEndpoints.cs` incelenirken `InvalidCursor()` yardımcı metodunun kullanılmadığı (dead code) varsayılarak silinmesi önerildi.
+- **Kabul / Red:** Reddedildi ve geri alındı.
+- **Nasıl müdahale edildi:** Değişiklik sonrası çalıştırılan `dotnet test` komutu `CS0103: The name InvalidCursor does not exist in the current context` hatası verdi. `UserEndpoints.cs` geri alınıp `arama-kesfet.patch` `--3way` ile yeniden uygulandı ve 146/146 testin geçtiği doğrulandı (`448ce22`).
+
+#### 2. `arama-kesfet.patch` ve `homeController.js` birleştirme çakışması
+- **YZ ne önerdi:** `git apply --3way` sırasında oluşan çakışmada `createPaginatedList` sayfalama yapısı korunarak yeni arama ve keşfet sekmeleriyle birleştirildi.
+- **Kabul / Red:** Kabul edildi; yerel `.NET` testleriyle (146/146) doğrulandıktan sonra `.DS_Store` dosyaları dışarıda bırakılarak `main` dalına gönderildi (`448ce22`).
+
+#### 3. Ayrılmış kullanıcı adı (`search`, `suggestions`) entegrasyon testi
+- **YZ ne önerdi:** `AuthEndpoints.cs` içindeki `IsReservedUsername` kontrolünün test edilmediği tespit edilerek `AuthEndpointsTests.cs` dosyasına `[Theory]` tabanlı test eklendi (`search`, `suggestions`, `SEARCH`).
+- **Kabul / Red:** Kabul edildi; `AuthEndpointsTests` grubu (9/9) yerel olarak başarıyla çalıştırıldı.

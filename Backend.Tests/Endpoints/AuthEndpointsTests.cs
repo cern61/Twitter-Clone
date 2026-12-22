@@ -132,6 +132,29 @@ public async Task Login_EmptyPassword_ReturnsBadRequest()
 
     Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 }
+    [Theory]
+    [InlineData("search")]
+    [InlineData("suggestions")]
+    [InlineData("SEARCH")]
+    public async Task Register_ReservedUsername_ReturnsBadRequest(string reservedUsername)
+    {
+        using var factory = new AuthTestFactory();
+        using var client = factory.CreateClient();
+
+        var request = new RegisterRequest(
+            reservedUsername,
+            "Test Kullanıcı",
+            $"{reservedUsername}@example.com",
+            "Test12345!"
+        );
+
+        var response = await client.PostAsJsonAsync(
+            "/api/auth/register", request
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
 }
 
 
