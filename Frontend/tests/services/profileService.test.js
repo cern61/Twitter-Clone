@@ -37,6 +37,25 @@ describe('profileService', () => {
       await expect(getUserProfile('olmayan')).rejects.toThrow('Not Found');
     });
 
+    it.each(['search', 'Search', 'SEARCH', 'suggestions', 'Suggestions', 'SUGGESTIONS', ' search '])(
+      'ayrılmış "%s" adında istek atmadan 404 hatası verir',
+      async (username) => {
+        const fetchMock = mockFetch(200, []);
+
+        await expect(getUserProfile(username))
+          .rejects.toMatchObject({ status: 404, message: 'Bu kullanıcı bulunamadı.' });
+        expect(fetchMock).not.toHaveBeenCalled();
+      }
+    );
+
+    it('ayrılmış adı yalnızca içeren kullanıcı adında istek atar', async () => {
+      const fetchMock = mockFetch(200, { ...profile, username: 'search_1' });
+
+      await getUserProfile('search_1');
+
+      expect(lastRequest(fetchMock).url).toBe('http://api.test/api/users/search_1');
+    });
+
     it('cevapta kullanıcı adı yoksa hata verir', async () => {
       mockFetch(200, { id: '1' });
 

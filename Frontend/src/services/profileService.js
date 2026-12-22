@@ -1,9 +1,22 @@
 import { apiRequest } from './apiClient.js';
 import { isLoggedIn, updateSessionUser } from './session.js';
 
+// Backend'de /api/users altındaki sabit GET yolları: bu adlarla profil istenirse profil
+// yerine arama/öneri listesi döner. Bu adlarla kayıt olunamadığı için "bulunamadı" sayılırlar.
+// Liste, Backend/Endpoints/UserEndpoints.cs'teki ReservedUsernames ile aynı olmalıdır
+// (orada da büyük/küçük harf duyarsızdır).
+const RESERVED_USERNAMES = ['search', 'suggestions'];
+
 export async function getUserProfile(username) {
   if (!username || !username.trim()) {
     throw new Error('Kullanıcı adı belirtilmedi.');
+  }
+
+  if (RESERVED_USERNAMES.includes(username.trim().toLowerCase())) {
+    // İstek göndermeden, backend'in olmayan kullanıcıdaki 404 cevabıyla aynı sonuç.
+    const error = new Error('Bu kullanıcı bulunamadı.');
+    error.status = 404;
+    throw error;
   }
 
   const data = await apiRequest(
