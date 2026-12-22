@@ -59,7 +59,7 @@ Veritabanı Supabase üzerinde PostgreSQL'dir. Şemanın tek kaynağı `database
 EF Core tablo oluşturmaz (migration kullanılmaz), yalnızca mevcut tablolara eşlenir.
 Diyagram kaynağı: `database/schema.dbml` ([dbdiagram.io](https://dbdiagram.io) ile açılır).
 
-[Kurulum ve veri modeli](docs/database.md) · [Sorgu planları ve indeks ölçümleri](docs/database-performance.md)
+[Kurulum ve veri modeli](docs/database.md) · [ADR-0001 — Şema yönetimi](docs/adr/0001-postgresql-sema-yonetimi.md) · [Sorgu planları ve indeks ölçümleri](docs/database-performance.md)
 
 Yeni kurulumda yalnızca `database/schema.sql` gerekir. `001` aynı tabloları eski kurulumlara ekler. Örnek veriler ayrı bir demo ortamı içindir. Ortak ortama yüklemeyin.
 

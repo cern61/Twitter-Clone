@@ -46,6 +46,8 @@ python database/tests/run.py
 
 ## Tasarım kararları
 
+[ADR-0001](adr/0001-postgresql-sema-yonetimi.md) şema yönetimi seçeneklerini, yükseltme sırasında veri korumasını ve kararın yeniden değerlendirileceği koşulları açıklar.
+
 | Karar | Gerekçe ve maliyet |
 |---|---|
 | SQL dosyalarıyla şema yönetimi | Kısmi indeksler, RLS ve tetikleyiciler aynı kaynakta görülür. Mevcut kurulumlar için ayrı değişiklik betiği gerekir. İki yolu karşılaştıran test bu dosyaların ayrışmasını yakalar. |
