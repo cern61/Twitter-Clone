@@ -120,6 +120,22 @@ Genel YZ araçları README'deki "Yapay Zeka Kullanımı" bölümünde listelenir
 Co-Authored-By: Claude <noreply@anthropic.com>
 ```
 
+## Veritabanı (Ahmet Yasin Geldi) — Claude Code ve Codex
+
+### Şemadan çalışan SQL'e
+
+Ahmet Yasin önce genel şemayı çıkardı. 23 Ekim 2026 tarihli Claude Code proje geçmişinde tasarımın sorularla ilerletilmesini, seçeneklerin kendisine sunulmasını ve kodun bu modele göre kurulmasını istedi. DBML çıktısının Supabase'de çalıştırılıp çalıştırılamayacağını sordu ve ayrıca çalıştırılabilir SQL istedi. Sonuçta diyagram için [schema.dbml](../database/schema.dbml), kurulum için [schema.sql](../database/schema.sql) hazırlandı (`4ddedf1`).
+
+Örnek verinin amacını sorduktan sonra ayrı bir seed dosyası hazırlanmasını istedi (`994cb5a`). Ekip arkadaşlarının entegrasyon sırasında ihtiyaç duyacağı eşleme kuralları ve yapay zekâ araçlarına yönelik notlar [veritabanı belgesine](database.md) eklendi (`e704e9a`). Bu kayıtlardan tek tek tüm teknik seçenekleri kimin önerdiği belirlenemiyor.
+
+### Ortak verinin korunması
+
+13 Kasım'da ekipten gelen mesaj ve bildirim ekranlarının boş olduğu bilgisi üzerine Ahmet Yasin, Claude Code'dan veritabanı değişikliğini ve uygulanacak sorguları istedi. Ortak ortamda ekip arkadaşlarının deneme kayıtları bulunduğunu fark ederek örnek verileri yüklemedi. Mevcut şemaya uygulanacak [001 değişikliği](../database/changes/001_mesajlar_bildirimler.sql) ve [isteğe bağlı demo verisi](../database/seed_mesaj_bildirim.sql) ayrı tutuldu (`cc08d7b`). Şema değişikliğinin uygulandığı `7f1b462` ile kaydedildi. Bu kayıt örnek verinin yüklendiği anlamına gelmez.
+
+### 22 Aralık 2026 tarihli doğrulama
+
+Ahmet Yasin'in talebiyle Codex iki kurulum yolunu geçici PostgreSQL üzerinde karşılaştırdı. Örnek parola üretiminin ihtiyaç duyduğu `pgcrypto` eklentisini demo betiğine ekledi. İlk karşılaştırmada Windows satır sonları tetikleyici metninde fark üretti. [Test aracı](../database/tests/run.py) satır sonlarını normalleştirdikten sonra şema çıktıları eşleşti. [Arama deneyi](database-performance.md) için oluşturulan indeksler ölçüm sonunda geri alındı. Bu kontroller ortak Supabase verilerini değiştirmedi.
+
 ## Diğer takım üyeleri
 
 Bu dosyaya her takım üyesi kendi YZ kullanım örneğini aynı biçimde ekleyebilir: YZ ne önerdi, ne kabul edildi veya reddedildi, nasıl müdahale edildi, hangi commit veya PR.
