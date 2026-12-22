@@ -154,8 +154,20 @@ jobs:
       - name: 🧪 Birim testleri (Vitest)
         run: npm test
 
+      # CSP (index.html) bu değişkenlerle doldurulur; sır değildir, CI için örnek değerler yeterli.
       - name: 🏗️ Üretim derlemesi
         run: npm run build
+        env:
+          VITE_API_BASE_URL: http://localhost:5080
+          VITE_SUPABASE_URL: https://ci-ornek.supabase.co
+
+      # Tanımsız kalan bir %VITE_...% değişkeni CSP'yi bozar: derlemeyi kırmızıya düşür.
+      - name: 🔒 index.html'de doldurulmamış değişken kalmadı mı
+        run: |
+          if grep -n "%VITE_" dist/index.html; then
+            echo "::error file=Frontend/index.html::dist/index.html içinde doldurulmamış %VITE_...% değişkeni var"
+            exit 1
+          fi
 
       - name: 📤 dist/ çıktısını yükle
         uses: actions/upload-artifact@v4

@@ -25,13 +25,15 @@ function selectConversation(username) {
 
   renderList();
 
-  openChat(username);
+  // openConversation hatalarını kendi içinde yakalar; dönen Promise bilerek beklenmiyor.
+  void openChat(username);
 }
 
 // Aramadan kullanıcı seçildi: sohbeti aç, sonra listeyi güncelle.
 function selectSearchedUser(username) {
   messagesState.activeUsername = username;
-  openChat(username);
+  // openConversation hatalarını kendi içinde yakalar; dönen Promise bilerek beklenmiyor.
+  void openChat(username);
   renderList();
 }
 

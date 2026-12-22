@@ -136,6 +136,140 @@ Ahmet Yasin önce genel şemayı çıkardı. 23 Ekim 2026 tarihli Claude Code pr
 
 Ahmet Yasin'in talebiyle Codex iki kurulum yolunu geçici PostgreSQL üzerinde karşılaştırdı. Örnek parola üretiminin ihtiyaç duyduğu `pgcrypto` eklentisini demo betiğine ekledi. İlk karşılaştırmada Windows satır sonları tetikleyici metninde fark üretti. [Test aracı](../database/tests/run.py) satır sonlarını normalleştirdikten sonra şema çıktıları eşleşti. [Arama deneyi](database-performance.md) için oluşturulan indeksler ölçüm sonunda geri alındı. Bu kontroller ortak Supabase verilerini değiştirmedi.
 
+## Frontend (Yunus Emre Bulut) — Claude (claude.ai) ve Claude Code
+
+### Çalışma şekli
+
+1. **PR #7 (6 Kasım – 7 Aralık) — claude.ai sohbeti:** Kod GitHub'daki kendi branch'ime yüklendi, claude.ai'deki Claude'a bu branch incelettirilip "ne yapmalıyım, ne eksik" gibi sorular soruldu. Kodu cevaplara bakarak kendim yazdım ve commit'ledim. Bu yüzden PR #7'deki 11 commit'te `Co-Authored-By` satırı yoktur.
+2. **PR #19 ve #25 (13–16 Aralık) — Claude Code (Opus 5.5):** İsteği Claude Code'a yazdım, yaptığı değişiklikleri inceledim, onayladıktan sonra commit'leri attırdım. Bu iki PR'daki 18 commit'in 17'sinde `Co-Authored-By: Claude Opus 5.5` satırı vardır (`e2da934` hariç).
+3. **22 Aralık (`yunus/rubrik-duzeltmeleri`) — iki araç birlikte:** claude.ai'deki Claude (Opus 5.5) repo ve hocanın puanlama tablosu üzerinden ne yapılacağını planladı ve Claude Code'a verilecek prompt'ları yazdı. Claude Code (Opus 5.5) değişiklikleri yaptı. CSP, Promise ve CI işlerinde Claude Code'un çıktısını commit'ten önce claude.ai'deki Claude ile birlikte kontrol ettim; YZ raporunu ve README'yi push ettikten sonra kontrol ettirdim. YZ'nin çıkardığı eksik listesinin önceliklendirmesini hocanın puanlama tablosuna göre kendim yaptım (3. madde).
+4. **Doğrulama:** Claude Code'un değişikliklerini commit'ten önce inceledim. 22 Aralık'ta ayrıca `npm run lint`, `npm test` ve `npm run build`'i kendim çalıştırdım, `dist/index.html`'deki CSP'yi `Select-String` ile kontrol ettim, `git diff --stat` ile değişikliklerin boyutuna baktım ve her işi ayrı commit olarak attım. Üretim paketini tarayıcıda kendim denedim (9. madde).
+5. **Başkasının dosyası:** `.github/workflows/ci.yml` Yusuf'un ilk yazdığı ortak dosya olduğu için değişiklik küçük tutuldu ve Yusuf'a haber verildi. `docs/test-plan.md` Yusuf'un dosyası olduğu için ona dokunulmadı; değişiklik önerisi metin olarak iletildi.
+
+### Özet
+
+| # | Konu | YZ ne önerdi | Sonuç | Commit / PR |
+|---|------|--------------|-------|-------------|
+| 1 | İlk CSP ve örnek verideki avatarlar | `img-src`'de yalnızca `'self'` ve `https://*.supabase.co` | **YZ yanıldı:** `i.pravatar.cc` avatarları engellendi, Yusuf manuel testte buldu ve düzeltti | `73b4735` (PR #25), `808fee6` (PR #27) |
+| 2 | README ekran görüntüleri | Henüz var olmayan görsellere bağlantı | **YZ yanıldı:** bölüm kaldırıldı; 22 Aralık'ta önce görseller kondu, sonra bağlantı eklendi | `602c91e`, `640bd94` (PR #19) |
+| 3 | Puanlama tablosuna göre eksik listesi (başka bir claude.ai sohbetinde Claude) | Tek satırlık maddeler, hepsi aynı ağırlıkta | **Önceliklendirme değiştirildi:** YZ raporu tek satırlık küçük bir iş olarak geçiyordu; puanlama tablosuna göre 10 puanlık bir kriter olduğu görüldü | Bu bölüm |
+| 4 | CSP'deki joker karakter | `VITE_SUPABASE_URL` + Vite eklentisi | Kabul; build'i durdurmak ve `*.supabase.co`'ya geri dönmek **reddedildi** | `5f99e97` |
+| 5 | Bekletilmeyen Promise'ler | Projedeki `void` kuralı | Kabul; `await` + toast **reddedildi** | `2ca18d9` |
+| 6 | CI'da doldurulmamış `%VITE_...%` | Örnek değerler ve `%VITE_` kontrol adımı | Kabul, Yusuf'a haber verildi; kaynağı PR #25'teki CSP commit'i | `33ad551` |
+| 7 | T23 Paylaş testi | Yeni test yazmak | **Reddedildi:** dört durum 16 Aralık'tan beri test ediliyordu, sorun eskimiş bir nottu | — |
+| 8 | Üretim önizlemesinin portu | Varsayılan 4173 portu | **YZ yanıldı:** backend CORS'u bu porta izin vermiyordu; 5173'te yeniden açıldı | — |
+| 9 | Üretim paketinin tarayıcıda kontrolü | Kontrol listesi | Elle denendi, hepsi geçti; `i.pravatar.cc` denenemedi | — |
+| 10 | Yarı saydam başlıkların bulanıklığı | `backdrop-filter` satırlarının sırası + test | Kabul; sorun yalnızca üretim paketinde vardı | `e7a5fd2` |
+
+### 1. İlk CSP ve örnek verideki avatarlar
+
+- **YZ'nin önerisi:** PR #25'te XSS'e karşı ek koruma olarak `index.html`'e İçerik Güvenlik Politikası (CSP) eklendi. Resimler için yalnızca `'self'` ve `https://*.supabase.co` kaynağına izin verildi.
+- **Ne oldu:** Örnek verideki (`database/seed.sql`) avatarlar `https://i.pravatar.cc`'den geliyor. Claude Code CSP'yi yazarken bunu hesaba katmadı; bu avatarların yerinde kırık resim simgesi göründü.
+- **Nasıl bulundu:** Yusuf 17 Aralık'taki manuel testte fark etti; tarayıcı `img-src` ihlali bildiriyordu (`docs/test-plan.md`, "Bulunan hatalar").
+- **Sonuç:** Yusuf `i.pravatar.cc`'yi CSP'ye ekledi. Aynı CSP'deki `*.supabase.co` joker karakteri de sonra SonarQube bulgusu olarak geri döndü (4. madde).
+- **Commit:** `73b4735` (PR #25), `808fee6` (PR #27, Yusuf).
+
+### 2. README'deki var olmayan ekran görüntüleri
+
+- **YZ'nin önerisi:** PR #19'da README'ye frontend bölümü eklenirken bir tanıtım GIF'i ve beş ekran görüntüsü için bağlantılar yazıldı: `images/demo.gif`, `images/login.png`, `images/home.png`, `images/profile.png`, `images/messages.png`, `images/notifications.png`.
+- **Ne oldu:** Bu dosyaların hiçbiri repoda yoktu; README'de kırık resimler görünüyordu.
+- **Müdahale:** Bölüm aynı gün kaldırıldı.
+- **22 Aralık'ta:** Hata tekrarlanmadı. Görseller önce `images/arayuz/` klasörüne kondu, Claude Code her birini açıp adının içeriğiyle eşleştiğini ve kişisel veri içermediğini kontrol etti, sonra bağlantılar eklendi. Son olarak README'deki her resim bağlantısının var olan bir dosyayı gösterdiği kontrol edildi.
+- **Commit:** `602c91e` (bağlantılar), `640bd94` (kaldırma), ikisi de PR #19.
+
+### 3. Puanlama tablosuna göre eksik listesi
+
+- **YZ'nin önerisi:** 22 Aralık'ta başka bir claude.ai sohbetinde Claude'un hocanın puanlama tablosuna göre çıkardığı bir eksik listesi vardı. Listede CSP joker karakteri, Promise bulguları, CI değişkeni, T23 testi ve README görüntülerinin yanında "Yapay zekâ kullanım örneklerini `docs/yapay-zeka.md` dosyasına ekle" maddesi de vardı.
+- **Ne oldu:** Liste YZ raporunu diğer maddeler gibi tek satırlık küçük bir iş olarak veriyordu.
+- **Müdahale:** Hocanın puanlama tablosunu okuyunca bunun 10 puanlık ayrı bir kriter olduğunu fark ettim. Bu kriter yalnızca örnek eklemeyi değil, kabul ve ret gerekçelerini, doğrulamayı ve "YZ nerede yanıldı?" sorusunun cevabını da istiyor. Listenin önceliklendirmesini buna göre kendim yaptım; bu bölüm bu kapsamla yazıldı.
+
+### 4. CSP'deki joker karakter
+
+- **Bulgu:** SonarQube, `img-src`'deki `https://*.supabase.co`'nun herhangi bir Supabase projesinden resim yüklenmesine izin verdiğini bildirdi.
+- **YZ'nin önerisi:** Adresi koda sabit yazmak yerine `VITE_SUPABASE_URL` ortam değişkeninden almak. `vite.config.js`'e bu değeri `index.html`'e yazan bir eklenti eklendi. Eklenti adresin yalnızca kökünü kullanıyor; joker karakter, boşluk ya da `;` içeren bir değer build'i hatayla durduruyor. Değişken `.env.example`'a açıklamasıyla eklendi.
+- **Reddedilen seçenekler:**
+  - **Değişken tanımsızken build'i durdurmak:** CI'da `.env` olmadığı için CI kırılırdı. Bunun yerine Supabase kaynağı CSP'ye hiç yazılmıyor ve build bir uyarı veriyor. Kural gevşemiyor; en kötü durumda profil fotoğrafları yüklenmiyor.
+  - **Değişken eksikken eski `*.supabase.co`'ya geri dönmek:** Kapatılan açığı geri açardı.
+- **Doğrulama:** `tests/viteConfig.test.js` boş değeri, adresin yalnızca kökünün alınmasını, joker karakteri, `;` ile CSP'yi bozma denemesini ve `javascript:` adresini sınıyor. `npm run lint`, `npm test` (31 dosya, 414 test) ve `npm run build`'i kendim çalıştırdım. Değişken eksikken build uyarısını gördüm. Değişkeni `.env.local`'a ekledikten sonra `dist/index.html`'deki `img-src`'de yalnızca bizim Supabase projemizin ve `i.pravatar.cc`'nin kaldığını kontrol ettim.
+- **Commit:** `5f99e97`.
+
+### 5. Bekletilmeyen Promise'ler
+
+- **Bulgu:** SonarQube, `messagesController.js`'teki (satır 28 ve 34) `openChat(...)` ve `profilePosts.js`'teki (satır 40) `loadProfileTweets(true)` çağrılarının döndürdüğü Promise'lerin beklenmeden bırakıldığını bildirdi (`javascript:S9383`). Kuralın ayrıntısı `docs/test.md`'deki kod kalitesi raporunda.
+- **YZ'nin yaptığı:** Claude Code önce çağrılan fonksiyonların hataları kendi içinde yakalayıp yakalamadığına baktı. `openConversation` (`ChatView.js`) ve `paginatedList.load` hataları try/catch ile yakalıyor ve ekranda gösteriyor. Bu yüzden `router.js`'teki mevcut kural ("Bu fonksiyonlar hatalarını kendi içinde yakalar; dönen Promise bilerek beklenmiyor.") aynı açıklamayla uygulandı: `void openChat(username);`.
+- **Reddedilen seçenek:** `await` + toast. `await`, `selectSearchedUser`'da `renderList`'i mesajlar yüklenene kadar geciktirir, yani çağrı sırasını değiştirirdi. Toast da aynı hatanın ikinci kez gösterilmesi demekti.
+- **Commit:** `2ca18d9`.
+
+### 6. CI'da doldurulmamış `%VITE_...%` değişkeni
+
+- **Sorun:** CI'daki frontend build adımı ortam değişkeni almıyordu. Vite tanımsız bir `%VITE_...%` değişkenini olduğu gibi bıraktığı için CI'ın ürettiği `dist/index.html`'deki CSP'de `connect-src 'self' %VITE_API_BASE_URL%;` kalıyordu.
+- **Kaynağı:** Bu yer tutucu `index.html`'e PR #25'te CSP ile birlikte girdi (`73b4735`), ama CI'a karşılığı eklenmedi.
+- **YZ'nin önerisi:** Build adımına `VITE_API_BASE_URL` ve `VITE_SUPABASE_URL` için örnek değerler vermek (ikisi de sır değil) ve build'den sonra `dist/index.html`'de `%VITE_` kalırsa CI'ı kıran bir kontrol adımı eklemek.
+- **Doğrulama:** Sorun önce yerelde `.env` dosyaları devre dışıyken build alınarak doğrulandı: `%VITE_API_BASE_URL%` metni CSP'de duruyordu. Kontrol adımının komutu değişkensiz build çıktısında başarısız (çıkış kodu 1), değişkenli build çıktısında başarılı (0) oldu.
+- **Müdahale:** `ci.yml` ortak dosya olduğu için değişiklik iki küçük adımla sınırlı tutuldu ve Yusuf'a 2-3 cümlelik bir açıklamayla haber verildi.
+- **Commit:** `33ad551`.
+
+### 7. T23 Paylaş testi
+
+- **YZ'nin önerisi:** Hem eksik listesi hem de claude.ai'deki Claude, `docs/test-plan.md`'deki T23 satırının "Paylaş adımı panoya yazdığı için denenmedi" notuna dayanarak `shareTweet.js` için yeni Vitest testleri yazılmasını önerdi.
+- **Ne oldu:** Claude Code yazmadan önce mevcut testlere baktı. İstenen dört durum (masaüstünde panoya kopyalama, dokunmatik cihazda paylaşım menüsü, kullanıcının paylaşımı iptal etmesi, panoya yazmanın başarısız olması) `tests/controllers/tweetInteractions.test.js`'teki "paylaşma" bloğunda 16 Aralık'tan beri 7 testle sınanıyordu (`d2c614c`). Blok ayrıca çalıştırıldı, 7 testin hepsi geçti.
+- **Müdahale:** Kopya test **yazılmadı**. Asıl sorunun test eksikliği değil, testlerden sonra güncellenmemiş bir not olduğu ortaya çıktı. `docs/test-plan.md` Yusuf'un dosyası olduğu için ona dokunulmadı; T23'ün "Not" sütununun güncellenmesi için Yusuf'a metin önerildi.
+- **Ders:** YZ'ye bir dokümana dayanarak iş verirken önce o dokümanın güncel olup olmadığı kontrol edilmeli.
+
+### 8. Üretim önizlemesinin portu
+
+- **Ne oldu:** Claude Code üretim paketini denemek için `npm run preview`'ı varsayılan 4173 portunda açtı.
+- **Sorun:** Backend'in CORS ayarı (`Program.cs`) geliştirme ortamında yalnızca `http://localhost:3000` ve `http://localhost:5173` adreslerine izin veriyor. 4173'teki sayfadan giden bütün API istekleri CORS hatası verecekti.
+- **Müdahale:** Claude Code kontrol listesini vermeden önce CORS ayarına bakıp hatayı kendisi fark etti; önizlemeyi kapatıp 5173'te yeniden açtı. Backend açıldıktan sonra 5173'ten gelen ön kontrol isteğinin `Access-Control-Allow-Origin: http://localhost:5173` ile cevaplandığını kontrol etti.
+
+### 9. Üretim paketinin tarayıcıda kontrolü
+
+- **YZ'nin önerisi:** Claude Code `.env.local` değerleriyle `npm run build` ve `npm run preview`'ı çalıştırdı ve tarayıcıda yapılacak kısa bir kontrol listesi verdi.
+- **Yapılan:** Kontrolü kendim yaptım:
+  - Giriş çalıştı.
+  - Akış ve sayfalama çalıştı. Akışta tam 20 gönderi varken "Daha Fazla Gönderi Yükle" butonu çıkmadı; bu doğru davranış, çünkü backend sayfa başına 20 gönderi veriyor. 21. gönderi atılınca buton çıktı ve eski gönderiyi ekledi.
+  - Avatar yükleme ve görüntüleme çalıştı (Supabase Storage).
+  - Mesajlaşma çalıştı.
+  - Konsolda CSP ihlali çıkmadı. Issues sekmesindeki notların hepsi form alanlarında `name` niteliği olmamasıyla ilgili bilgi notlarıydı.
+- **Denenemeyen:** Örnek verideki `i.pravatar.cc` fotoğrafları. Seed verisi ortak veritabanında yüklü olmadığı için denenemedi.
+- **Sonuç:** Kontrol sırasında 10. maddedeki sorun bulundu.
+
+### 10. Yarı saydam başlıkların bulanıklığı
+
+- **Nasıl bulundu:** 9. maddedeki kontrolde gönderdiğim ekran görüntülerinde Claude Code, sabit "Ana Sayfa" başlığının arkasından alttaki gönderilerin yazısının okunduğunu fark etti. Kapsam dışı olduğunu belirterek bakmayı önerdi, ben de onayladım.
+- **Kök neden:** Claude Code sorunu build CSS'iyle hazırladığı bir deneme sayfasında headless Chrome'da tekrarladı. Ayrı bir kontrol sayfasıyla Chrome'un bulanıklığı desteklediğini gösterdi, sonra küçültülmüş CSS'te standart `backdrop-filter` satırının hiç olmadığını buldu. lightningcss'i (Vite 8'in CSS küçültücüsü, sürüm 1.33.0) doğrudan çalıştırarak nedeni gösterdi: standart satır `-webkit-backdrop-filter`'dan **önce** yazılınca standart satırı siliyor, tersi sırada ikisini de koruyor. Chrome yalnızca standart satırı tanıdığı için Ana Sayfa, profil başlığı ve mobil alt menünün bulanıklığı kayboluyordu. `npm run dev`'de CSS küçültülmediği için sorun orada görünmüyordu.
+- **Çözüm:** `src/style.css`'teki üç yerde iki satırın sırası değiştirildi.
+- **Reddedilen seçenekler:**
+  - **Elle yazılan `-webkit-` satırlarını silmek:** Geliştirme modunda Safari'de bulanıklık kaybolurdu.
+  - **Küçültücüyü değiştirmek (`build.cssMinify`):** Tek bir sıra hatası için daha büyük bir yapılandırma değişikliği olurdu.
+- **Doğrulama:** `tests/styleBuild.test.js`, `style.css`'i Vite'ın hedefleriyle lightningcss'ten geçirip standart satırların hiçbirinin kaybolmadığını kontrol ediyor. Test, eski CSS'te başarısız oluyor (`expected +0 to be 3`), yenisinde geçiyor. Headless Chrome ekran görüntüsünde başlığın arkası bulanıklaştı. Ben de tarayıcıda bulanıklığın geldiğini doğruladım. Ardından `npm run lint`, `npm test` (32 dosya, 415 test) ve `npm run build` geçti.
+- **Commit:** `e7a5fd2`.
+
+### Yapay zekâ nerede yanıldı?
+
+1. **CSP'yi yazarken örnek veriyi hesaba katmadı (1. madde):** PR #25'teki CSP, örnek verideki `i.pravatar.cc` avatarlarını engelledi. Yusuf manuel testte buldu (`73b4735` → `808fee6`).
+2. **CSP'ye eklediği yer tutucunun CI karşılığını eklemedi (6. madde):** Aynı commit `%VITE_API_BASE_URL%` yer tutucusunu getirdi, ama CI'da bu değişken yoktu. CI'ın ürettiği pakette CSP bozuk kaldı (`73b4735` → `33ad551`).
+3. **Var olmayan görsellere bağlantı verdi (2. madde):** README'ye repoda olmayan altı görselin bağlantısı eklendi, bölüm aynı gün kaldırıldı (`602c91e` → `640bd94`).
+4. **Eskimiş bir nota dayanarak gereksiz iş önerdi (7. madde):** T23'teki eski not yüzünden zaten var olan testlerin yeniden yazılması önerildi. Mevcut testlere bakılınca öneri reddedildi.
+5. **Önizlemeyi yanlış portta açtı (8. madde):** Varsayılan 4173 portunda backend'e giden istekler CORS hatası verecekti. Claude Code bunu kontrol listesini vermeden önce kendisi fark edip düzeltti.
+
+### Yapay zekâ en çok nerede işe yaradı?
+
+- **Kök nedeni bulmak:** Başlık bulanıklığında (10. madde) sorunu tahminle değil tekrarlanabilir bir denemeyle lightningcss'in satır silmesine kadar izledi ve bunu yakalayan bir test yazdı.
+- **Uygulamadan önce mevcut koda bakmak:** T23'te (7. madde) önce mevcut testleri, Promise bulgularında (5. madde) önce çağrılan fonksiyonların hataları yakalayıp yakalamadığını kontrol etti. Bu sayede kopya test ve gereksiz davranış değişikliği önlendi.
+- **Büyük refactor'lar:** PR #19 ve #25'te `main.js`'in, mesajlar, profil ve tweet etkileşimlerinin küçük modüllere bölünmesi.
+- **Planlama:** claude.ai'deki Claude'un repo ve puanlama tablosu üzerinden işleri planlaması ve Claude Code'a verilecek prompt'ları yazması.
+
+### Bir dahaki sefere farklı ne yapardım?
+
+- YZ'nin çıkardığı eksik listesini rubriğe göre önceliklendirirdim; liste 10 puanlık YZ raporunu diğer küçük işlerle aynı ağırlıkta veriyordu.
+- YZ'ye bir dokümana dayanarak iş verirken önce o dokümanın güncel olup olmadığını kontrol ettirirdim; T23'teki eski not gereksiz bir test önerisine yol açtı.
+- YZ kullanım kaydını dönem sonunda değil, her PR'dan hemen sonra tutardım.
+
+### Commit'lerde YZ izi
+
+PR #19 ve #25'te Claude Code ile hazırlanan commit'lerde `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` satırı vardır (`e2da934` hariç). 22 Aralık'taki `5f99e97` ve `2ca18d9` de Claude Code ile hazırlandı, ama bu satır eklenmedi. Paylaşılan geçmişi yeniden yazmamak için bu iki commit değiştirilmedi; aynı günün `33ad551` ve `e7a5fd2` commit'lerinde satır vardır.
+
 ## Diğer takım üyeleri
 
 Bu dosyaya her takım üyesi kendi YZ kullanım örneğini aynı biçimde ekleyebilir: YZ ne önerdi, ne kabul edildi veya reddedildi, nasıl müdahale edildi, hangi commit veya PR.
