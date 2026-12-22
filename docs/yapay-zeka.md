@@ -278,14 +278,15 @@ PR #19 ve #25'te Claude Code ile hazırlanan commit'lerde `Co-Authored-By: Claud
 2. **Geliştirme ve devamı — Claude:** Sonraki backend işleri Claude ile yapıldı: mesaj ve bildirim uçları (21 Kasım, `28afaa3`–`e8a2d47`), akış ve emoji düzeltmeleri (`2e611bd`), belgeler ve kod biçimi (`e689c05`). Bu commit'lerde `Co-Authored-By` satırı yoktur; paylaşılan geçmiş yeniden yazılmadığı için kayıt burada tutulur.
 3. **Teslim öncesi kontrol — Claude:** 22 Aralık 2026'da Ahmet Yasin'in ekip için çıkardığı görev listesi ve hocanın puanlama tablosu Claude'a (claude.ai, Opus 5.6) verildi. Claude repoyu okudu, backend maddelerini güncel `main` üzerinde kontrol etti ve değişiklikleri patch dosyaları olarak hazırladı. Kod, mimari belgeler ve bu kayıt ayrı commit'lere bölündü.
 
-| # | Konu | YZ ne önerdi | Sonuç |
-|---|------|--------------|-------|
-| 1 | `search` / `suggestions` çakışması | Bu adları kayıtta reddetmek | Kabul; adresleri taşımak **elendi** |
-| 2 | `CA1859` uyarısı | Parametre tipini `Dictionary` yapmak | Kabul |
-| 3 | README'deki mimari açıklama | Kodu değil belgeyi düzeltmek | Kabul; yeni servis katmanı yazmak **elendi** |
-| 4 | ADR-0002 ve diyagramlar | Kararı bedelleriyle birlikte yazmak | Kabul |
-| 5 | Silinen tweetler akışta (Copilot'lu ilk sürüm) | `ProjectTweets` içinde `IgnoreQueryFilters()` | **YZ yanıldı**, `2e611bd` ile düzeltildi |
-| 6 | Emoji sayımı (Copilot'lu ilk sürüm) | Tweette `EnumerateRunes()`, profilde `string.Length` | **YZ yanıldı**, `2e611bd` ile düzeltildi |
+| # | Konu | YZ ne önerdi | Sonuç | Commit / PR |
+|---|------|--------------|-------|-------------|
+| 1 | `search` / `suggestions` çakışması | Bu adları kayıtta reddetmek | Kabul; adresleri taşımak **elendi** | Bu bölümle aynı PR |
+| 2 | `CA1859` uyarısı | Parametre tipini `Dictionary` yapmak | Kabul | Bu bölümle aynı PR |
+| 3 | README'deki mimari açıklama | Kodu değil belgeyi düzeltmek | Kabul; yeni servis katmanı yazmak **elendi** | Bu bölümle aynı PR |
+| 4 | ADR-0002 ve diyagramlar | Kararı bedelleriyle birlikte yazmak | Kabul | Bu bölümle aynı PR |
+| 5 | Silinen tweetler akışta (Copilot'lu ilk sürüm) | `ProjectTweets` içinde `IgnoreQueryFilters()` | **YZ yanıldı**, düzeltildi | `75ea164` → `2e611bd` |
+| 6 | Emoji sayımı (Copilot'lu ilk sürüm) | Tweette `EnumerateRunes()`, profilde `string.Length` | **YZ yanıldı**, düzeltildi | `75ea164` → `2e611bd` |
+| 7 | Belgede eksik istek sınırı | İlk incelemede fark etmedi | **YZ yanıldı**, ikinci incelemede tamamlandı | `0ada388`, bu bölümle aynı PR |
 
 ### 1. `search` ve `suggestions` kullanıcı adları
 
@@ -323,12 +324,18 @@ PR #19 ve #25'te Claude Code ile hazırlanan commit'lerde `Co-Authored-By: Claud
 - **Hata:** Aynı sürümde tweet uzunluğu `EnumerateRunes()` ile, görünen ad, bio ve konum ise `string.Length` ile ölçülüyordu. `Length` çoğu emojiyi 2 saydığı için 50 emojilik bir ad haksız yere reddediliyordu.
 - **Düzeltme:** Profil alanları da `EnumerateRunes().Count()` kullanıyor (`2e611bd`); sınır değerleri `EmojiLengthTests` sınıyor.
 
+### 7. Belgede eksik kalan istek sınırı
+
+- **Eksik:** Giriş ve kayıt uçlarındaki istek sınırı 16 Aralık'ta koda girmişti (`0ada388`), ama `docs/backend.md` bundan ve `429` yanıtından hiç söz etmiyordu. Claude ilk incelemede bunu atladı.
+- **Müdahale:** Ceren güncellenen üç belgeyi yeniden kontrol ettirdi. Belgeler kodla karşılaştırılınca eksik ortaya çıktı; istek sınırı, token süresi, tehdit tablosu ve bilinen sınırlar eklendi.
+
 ### Backend'de yapay zekâ nerede yanıldı?
 
 1. **Kütüphane davranışı (5. madde):** `IgnoreQueryFilters()` çağrısının yalnızca alt sorguyu etkilediği varsayılmış gibi yazılmış kod, silinen tweetleri akışa geri getirdi.
 2. **Tutarlılık (6. madde):** Aynı kural iki dosyada farklı uygulandı.
+3. **Eksik inceleme (7. madde):** Belge, koddaki istek sınırını anlatmıyordu ve ilk kontrolde bu fark edilmedi.
 
-İki hata da derlemede görünmedi. Biri testle, diğeri kod incelemesiyle bulundu.
+İlk iki hata derlemede görünmedi; biri testle, diğeri kod incelemesiyle bulundu. Üçüncüsü ikinci bir incelemeyle yakalandı.
 
 ## Diğer takım üyeleri
 

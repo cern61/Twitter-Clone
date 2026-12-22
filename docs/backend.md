@@ -50,7 +50,11 @@ Geliştirme ortamında Swagger UI `/swagger` adresindedir; `/health` veritabanı
 | `PUT` | `/api/notifications/read` | Evet | Tüm bildirimleri okundu yapar; `204` döner |
 | `PUT` | `/api/notifications/{id}/read` | Evet | Tek bildirimi okundu yapar; başkasının bildirimi için `404` döner |
 
-Kimlik doğrulamalı istekler `Authorization: Bearer <token>` başlığı kullanır. Akış, tweet, yanıt, mesaj ve bildirim listeleri `(created_at, id)` sıralı cursor ile 20 kayıt döndürür; devam etmek için yanıtın `nextCursor` değerini `?cursor=` parametresine verin. Son sayfada `nextCursor` `null` olur. Bozuk veya 512 karakterden uzun bir cursor `400` (`cursor: "Cursor biçimi geçersiz."`) döner.
+Kimlik doğrulamalı istekler `Authorization: Bearer <token>` başlığı kullanır. Token 30 dakika geçerlidir; yenileme (refresh) token'ı yoktur, süre dolunca yeniden giriş gerekir.
+
+`/api/auth` uçları IP başına dakikada 10 istekle sınırlıdır (giriş ve kayıt aynı sayacı paylaşır). Sınır aşılınca `429`, `Retry-After` başlığı ve Türkçe hata mesajı döner. Değerler `RateLimiting:Auth:PermitLimit` ve `RateLimiting:Auth:WindowSeconds` ayarlarıyla değiştirilebilir.
+
+Akış, tweet, yanıt, mesaj ve bildirim listeleri `(created_at, id)` sıralı cursor ile 20 kayıt döndürür; devam etmek için yanıtın `nextCursor` değerini `?cursor=` parametresine verin. Son sayfada `nextCursor` `null` olur. Bozuk veya 512 karakterden uzun bir cursor `400` (`cursor: "Cursor biçimi geçersiz."`) döner.
 
 ## Davranış ve güvenlik
 
@@ -66,6 +70,27 @@ Kimlik doğrulamalı istekler `Authorization: Bearer <token>` başlığı kullan
 - Bildirimler yalnızca sahibine görünür. Başkasının bildirimini okundu yapma girişimi, bildirimin varlığını sızdırmamak için `403` değil `404` döner.
 - Avatar yükleme: yalnızca JPEG, PNG ve WebP kabul edilir, dosya en fazla 4 MB olabilir. `Content-Type` başlığına güvenilmez; dosyanın ilk baytları (imza) ayrıca kontrol edilir. Gövde 4 MB + 64 KB'tan büyükse form okunmadan `413` döner.
 - Veritabanı hataları genel hata yanıtlarına çevrilir; ayrıntılar yalnızca sunucu loglarına yazılır. PostgreSQL kodları şöyle eşlenir: `23505` (unique) → `409`, `23514` (check) → `400`, `23503` (foreign key) → `404`. Aynı anda gelen iki kayıt veya takip isteği bu sayede `500` yerine `409` alır.
+
+## Tehditler ve önlemler
+
+| Tehdit | Önlem | Doğrulayan test |
+|---|---|---|
+| Art arda şifre deneme | `/api/auth` için IP başına istek sınırı | `AuthRateLimitTests` |
+| Hesap var mı diye yoklama (giriş) | Olmayan kullanıcı ve yanlış şifre aynı `401` yanıtını alır | `AuthFlowTests` |
+| Veritabanı sızarsa şifrelerin okunması | BCrypt (work factor 12); şifre ve hash yanıtlarda dönmez | `AuthFlowTests` |
+| Sahte veya süresi dolmuş token | İmza, issuer, audience ve süre doğrulanır | `TweetEndpointsTests`, `JwtTokenServiceTests` |
+| Başkasının verisini değiştirme veya okuma | Kullanıcı kimliği istek gövdesinden değil token'dan alınır; tweet silmede sahiplik kontrol edilir (`403`), bildirim ve sohbetler yalnızca sahibine açıktır | `TweetFlowTests`, `SocialFlowPostgresTests` |
+| SQL injection | EF Core sorguları ve `ExecuteSqlInterpolatedAsync` değerleri parametre olarak gönderir | Kod incelemesi |
+| Zararlı bağlantı (`javascript:`, `data:`) | Web sitesi ve avatar için yalnızca `http/https` | `ProfileAndFollowEndpointsTests` |
+| Görsel gibi gösterilen dosya | Tür, boyut ve dosya imzası kontrolü | `AvatarAndSuggestionTests` |
+| Gizli bilgilerin repoya girmesi | `user-secrets` / ortam değişkeni; eksik veya 32 bayttan kısa JWT sırrında uygulama açılmaz | Kod incelemesi |
+
+**Bilinen sınırlar**
+
+- Çıkış yalnızca tarayıcıdaki oturumu siler. Çalınan bir token süresi dolana kadar (en fazla 30 dakika) geçerli kalır; sunucuda iptal listesi yoktur.
+- İstek sınırı doğrudan bağlanan IP'ye bakar. API bir ters vekil sunucu (reverse proxy) arkasına konursa tüm kullanıcılar aynı IP'den gelmiş görünür; o durumda `ForwardedHeaders` ayarı gerekir.
+- Kayıt ucu, kullanıcı adının veya e-postanın kullanımda olduğunu söyler. Kullanıcıya anlaşılır hata vermek için bilinçli olarak böyledir; toplu yoklamayı istek sınırı yavaşlatır.
+- Uygulamanın içinde bir dil modeli çalışmaz. Bu yüzden prompt injection riski üründe yoktur; yapay zekâ yalnızca geliştirme aracıdır.
 
 ## Bildirimlerin oluşturulması
 

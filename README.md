@@ -287,7 +287,7 @@ Backend/
 ├── Endpoints/   # Authentication, kullanıcı, tweet, akış, mesaj ve bildirim uçları
 ├── Models/      # User, Tweet, Like, Follow, Message ve Notification varlıkları
 ├── Services/    # JWT, ortak API yardımcıları, cursor sayfalama, bildirim oluşturma ve Supabase Storage
-├── Program.cs   # DI, JWT, CORS, hata yönetimi ve endpoint kaydı
+├── Program.cs   # DI, JWT, CORS, istek sınırı, hata yönetimi ve endpoint kaydı
 └── appsettings.json
 ```
 <img src="images/api.png" alt="Backend Api" width="600" height="400">
