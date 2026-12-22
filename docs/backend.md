@@ -76,9 +76,49 @@ Veritabanında trigger yoktur; bildirimleri backend `Services/NotificationWriter
 - Kişi kendi tweetini beğendiğinde veya yanıtladığında bildirim oluşmaz.
 - Beğeni veya takip geri alınınca bildirim silinmez.
 
+## Örnek istek akışı: yanıt yazma
+
+Bir tweete yanıt yazıldığında (`POST /api/tweets`, `parentId` dolu) olanlar:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor K as Kullanıcı (frontend)
+    participant P as Program.cs (JWT, yetki)
+    participant E as TweetEndpoints.CreateAsync
+    participant N as NotificationWriter
+    participant D as PostgreSQL
+
+    K->>P: POST /api/tweets { content, parentId }
+    alt Token yok veya geçersiz
+        P-->>K: 401
+    end
+    P->>E: Doğrulanmış istek
+    alt İçerik boş veya 280 karakterden uzun
+        E-->>K: 400 ValidationProblem
+    end
+    E->>D: Üst tweetin yazarını oku
+    alt Üst tweet yok veya silinmiş
+        E-->>K: 404
+    end
+    rect rgba(128, 128, 128, 0.15)
+        Note over E,D: Tek transaction
+        E->>D: Yanıtı ekle (SaveChanges)
+        E->>N: AddAsync(yazar, yanıtlayan, reply)
+        N->>D: insert ... on conflict do nothing
+        E->>D: commit
+    end
+    E->>D: Yanıtı DTO olarak oku (ProjectTweets)
+    E-->>K: 201 TweetResponse
+```
+
+Kişi kendi tweetini yanıtlarsa `NotificationWriter` kayıt eklemeden döner. Transaction içinde hata olursa yanıt da bildirim de yazılmaz; hata `Program.cs` içindeki ortak hata yönetiminde HTTP koduna çevrilir.
+
 ## Mimari kararlar
 
-- **Minimal API:** Uç noktalar her modül için ayrı bir statik sınıfta (`AuthEndpoints`, `UserEndpoints`, `TweetEndpoints`, `FeedEndpoints`, `MessageEndpoints`, `NotificationEndpoints`) `MapGroup` ile tanımlanır ve `Program.cs`'te extension metotlarıyla kaydedilir. Proje küçük olduğu için controller sınıfları ve ayrı bir servis/repository katmanı kullanılmadı.
-- **DbContext doğrudan enjekte edilir:** EF Core'un `DbContext`'i zaten bir unit of work ve repository görevi gördüğü için üzerine ayrı bir repository katmanı eklenmedi. Birden fazla uçta tekrar eden sorgular `Services/` altında toplandı: `ApiHelpers` (profil ve tweet projeksiyonu, cursor kodlama), `TweetPaging` (sayfalama) ve `NotificationWriter` (bildirim yazımı).
+Alternatifler ve kabul edilen bedeller [ADR-0002](adr/0002-backend-mimarisi.md) içindedir. Bileşen diyagramı README'nin [Backend Mimarisi](../README.md#backend-mimarisi) bölümündedir.
+
+- **Minimal API:** Uç noktalar her modül için ayrı bir statik sınıfta (`AuthEndpoints`, `UserEndpoints`, `TweetEndpoints`, `FeedEndpoints`, `MessageEndpoints`, `NotificationEndpoints`) `MapGroup` ile tanımlanır ve `Program.cs`'te extension metotlarıyla kaydedilir. Proje küçük olduğu için controller sınıfları ve her isteğin geçtiği ayrı bir servis/repository katmanı kullanılmadı.
+- **DbContext doğrudan enjekte edilir:** EF Core'un `DbContext`'i zaten bir unit of work ve repository görevi gördüğü için üzerine ayrı bir repository katmanı eklenmedi. Birden fazla uçta tekrar eden kod `Services/` altında toplandı: `ApiHelpers` (profil ve tweet projeksiyonu, cursor kodlama), `TweetPaging` (sayfalama) ve `NotificationWriter` (bildirim yazımı). Token üretimi (`JwtTokenService`) ve avatar yükleme (`SupabaseStorageService`) de buradadır.
 - **DTO'lar** `Contracts/ApiModels.cs` içinde `record` tipindedir; varlıklar (`Models/`) yanıt olarak doğrudan dönmez, bu sayede parola hash'i gibi alanlar dışarı çıkmaz.
 - **`AppDbContext` içindeki `isPostgreSql` dalları:** Üretimde PostgreSQL (`citext`, `gen_random_uuid()`, `now()`) kullanılır. Bellek içi SQLite entegrasyon testleri bu özellikleri desteklemediği için eşlemede sağlayıcıya göre küçük farklar vardır. Gerçek PostgreSQL davranışı ayrıca Testcontainers testleriyle doğrulanır.
