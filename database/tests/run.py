@@ -67,6 +67,12 @@ def check(env):
     # Real pre-001 data must survive the upgrade.
     sql("upgrade", "-f", DB / "seed.sql")
     for script in changes:
+        if script.name == "002_reserved_usernames.sql":
+            sql("upgrade", "-c", "update users set username='SEARCH' where username='yeni_uye'")
+            expect_rejection("upgrade", script, "users_username_not_reserved")
+            sql("upgrade", "-c", "do $$begin update users set username='yeni_uye' "
+                "where username='SEARCH'; if not found then raise exception 'Lost legacy user'; "
+                "end if; end$$")
         sql("upgrade", "-f", script)
         print(f"Applied to temporary upgrade database: {script.name}", flush=True)
     for database in ("fresh", "upgrade"):

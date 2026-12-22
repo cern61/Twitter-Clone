@@ -11,6 +11,20 @@ exception when check_violation or unique_violation or foreign_key_violation then
   if actual is distinct from expected then raise; end if;
 end $$;
 
+-- Check both writes, including ASCII I under Turkish locale settings.
+select pg_temp.expect_violation('users_username_not_reserved',
+  format('update users set username = %L where username = ''yeni_uye''', candidate))
+from (values ('search'), ('SeaRch'), ('suggestions'), ('SUGGESTIONS')) names(candidate);
+
+select pg_temp.expect_violation('users_username_not_reserved', $$
+  insert into users(username, display_name, email, password_hash)
+  select 'SEARCH', display_name, 'reserved@example.org', password_hash
+  from users where username = 'yeni_uye'
+$$);
+update users set username = 'search_1' where username = 'yeni_uye';
+update users set username = 'suggestions2' where username = 'search_1';
+update users set username = 'yeni_uye' where username = 'suggestions2';
+
 select pg_temp.expect_violation(name, command)
 from (values
   ('users_username_key', $$update users set username = 'AYSE_KAYA' where username = 'yeni_uye'$$),

@@ -47,6 +47,9 @@ create table public.users (
 
   -- URL'de kullanıldığı için yalnızca İngilizce harf, rakam ve alt çizgi
   constraint users_username_format check (username ~ '^[A-Za-z0-9_]{3,15}$'),
+  -- /api/users altındaki sabit GET yolları (UserEndpoints.ReservedUsernames).
+  constraint users_username_not_reserved
+    check (lower(username::text collate "C") not in ('search', 'suggestions')),
   -- Yalnızca boşluktan oluşamaz
   constraint users_display_name_not_blank check (display_name ~ '\S'),
   constraint users_email_format check (

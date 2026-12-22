@@ -26,4 +26,12 @@ begin
   end loop;
   raise notice '001: version checks passed';
 end $$;
+do $$
+begin
+  if not exists (select from pg_constraint
+                 where conrelid = 'public.users'::regclass and contype = 'c'
+                   and conname = 'users_username_not_reserved' and convalidated) then
+    raise exception '002: reserved username constraint missing or not validated';
+  end if;
+end $$;
 rollback;
