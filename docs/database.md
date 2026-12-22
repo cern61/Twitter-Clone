@@ -18,9 +18,9 @@ PostgreSQL 15 veya üzeri gerekir. Takip bildirimlerinde boş `tweet_id` değerl
 
 | Başlangıç durumu | Yapılacak işlem |
 |---|---|
-| Yeni boş proje | Yalnızca [schema.sql](../database/schema.sql) çalıştırılır. `001` bu dosyaya dahil. |
+| Yeni boş proje | Yalnızca [schema.sql](../database/schema.sql) çalıştırılır. `001` ve `002` bu dosyaya dahil. |
 | Ayrı ve boş demo ortamı | Şema kurulduktan sonra sırasıyla [seed.sql](../database/seed.sql) ve [seed_mesaj_bildirim.sql](../database/seed_mesaj_bildirim.sql) bir kez çalıştırılabilir. |
-| Mesaj ve bildirim tabloları bulunmayan ilk sürüm | Veriyi yedekleyip [001](../database/changes/001_mesajlar_bildirimler.sql) uygulanır. Mevcut kullanıcılar ve gönderiler korunur. |
+| Mesaj ve bildirim tabloları bulunmayan ilk sürüm | Veriyi yedekleyip [001](../database/changes/001_mesajlar_bildirimler.sql) ardından aşağıdaki 002 uygulanır. Mevcut kullanıcılar ve gönderiler korunur. |
 | Güncel ortak veritabanı | Kurulum veya örnek veri betiği tekrar çalıştırılmaz. Tablolardan yalnızca biri varsa önce şema farkı incelenir. |
 
 Örnek hesapların parolası herkese açıktır. Demo verilerini yalnızca izole geliştirme ortamında kullanın. Ortak verileri silmeyin. `seed.sql`, BCrypt için `pgcrypto` eklentisini `extensions` şemasında kurar. Önceden başka bir şemada kuruluysa önce eklentinin konumunu kontrol edin. Mesaj betiği örnek kullanıcıları ve boş mesaj/bildirim tablolarını bekler. Eksik eşleşmede işlemi geri alır.
@@ -28,14 +28,31 @@ PostgreSQL 15 veya üzeri gerekir. Takip bildirimlerinde boş `tweet_id` değerl
 | Değişiklik | Ne ekler | Ortak veritabanında |
 |------------|----------|---------------------|
 | `001_mesajlar_bildirimler.sql` | `messages`, `notifications` tabloları | 13 Kasım 2026 tarihli `7f1b462` kaydına göre uygulandı |
+| `002_reserved_usernames.sql` | Profil yollarıyla çakışan kullanıcı adlarını engeller | Uygulama durumu doğrulanmadı |
+
+### 001 kuruluysa
+
+Önce veriyi yedekleyin. Tüm kullanıcıları görebilen bir rolle şu salt okunur kontrolü çalıştırın.
+
+```sql
+select id, username from public.users
+where lower(username::text collate "C") in ('search', 'suggestions');
+```
+
+Satır dönerse yükseltmeyi durdurun ve hesap sahibiyle yeni adı belirleyin.
+[002](../database/changes/002_reserved_usernames.sql) mevcut adları değiştirmez.
+Çakışma varsa işlem geri alınır. Kısıt henüz yoksa betiği bir kez çalıştırın,
+ardından `database/verify_version.sql` ile kontrol edin. ASCII kullanıcı adları
+için C sıralaması, Türkçe yerel ayarda da SUGGESTIONS yazımını yakalar.
+API'deki ayrılmış adlar değiştiğinde kısıt ve testleri de güncelleyin.
 
 ## Yeni SQL değişikliği ekleme
 
-1. [Değişiklik klasörüne](../database/changes/) bir sonraki üç basamaklı numarayla, örneğin `002_ornek.sql` adıyla tek bir işlem ekleyin. Eski dosyaları değiştirmeyin. Aynı değişikliği temiz kurulum için `schema.sql` içine işleyin.
+1. [Değişiklik klasörüne](../database/changes/) bir sonraki üç basamaklı numarayla, örneğin `003_ornek.sql` adıyla tek bir işlem ekleyin. Eski dosyaları değiştirmeyin. Aynı değişikliği temiz kurulum için `schema.sql` içine işleyin.
 2. Depo kökünde aşağıdaki komutu kendi dosyanızın adıyla çalıştırın. Çıktıyı [manifest.sha256](../database/changes/manifest.sha256) sonuna ekleyin. UTF-8 metnin satır sonları LF olarak hesaplanır.
 
 ```bash
-python -c "from pathlib import Path; import hashlib; p=Path('database/changes/002_ornek.sql'); print(hashlib.sha256(p.read_text(encoding='utf-8').encode()).hexdigest(), p.name, sep='  ')"
+python -c "from pathlib import Path; import hashlib; p=Path('database/changes/003_ornek.sql'); print(hashlib.sha256(p.read_text(encoding='utf-8').encode()).hexdigest(), p.name, sep='  ')"
 ```
 
 3. [Sürüm kontrolüne](../database/verify_version.sql) yeni değişikliğin doğrulanabilir sonuçlarını ekleyin. Bu dosya yalnızca şemayı okur. Mevcut 001 kontrolü tabloların RLS ayarlarını, bildirim benzersizliğini ve altı indeksin geçerliliğini sınar. Bir betiğin hangi tarihte uygulandığını kanıtlamaz.
@@ -51,7 +68,7 @@ python database/tests/run.py
 
 [Test aracı](../database/tests/run.py) yalnızca localhost üzerinde geçici bir PostgreSQL sunucusu açar. Projenin bağlantı dizesini okumaz. Her çalıştırmada iki veritabanı kurar ve sonunda sunucuyu kapatıp geçici dosyaları kaldırır.
 
-1. Güncel şema ile `4ddedf1` sürümünün örnek veri yüklendikten sonra `001` ile yükseltilmiş halini `pg_dump --schema-only` üzerinden karşılaştırır. Fark varsa çıktıda gösterir.
+1. Güncel şema ile `4ddedf1` sürümünün örnek veri yüklendikten sonra numaralı değişikliklerle yükseltilmiş halini `pg_dump --schema-only` üzerinden karşılaştırır. Fark varsa çıktıda gösterir.
 2. İki kurulumda da örnek verilerin tekrar yüklenemediğini doğrular. [Bütünlük kontrolleri](../database/tests/integrity.sql) gönderi ve sohbet sayılarını, bildirimlerin kaynak olaylarla eşleşmesini, RLS durumunu ve REST rollerinin izinlerini denetler.
 3. [Kısıt testleri](../database/tests/constraints.sql) 20 hatalı yazmanın beklenen kısıtla reddedildiğini doğrular. Ayrıca soft delete sonrasında yanıtın korunduğunu, fiziksel silmede ilişkili yanıtın kaldırıldığını sınar.
 4. [Sorgu planlarını](database-performance.md) ölçer. Bu kontroller Docker gerektirmez. HTTP üzerinden PostgreSQL testleri ayrıca Testcontainers ile çalışır.

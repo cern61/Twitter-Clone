@@ -89,6 +89,8 @@ class DatabaseRunnerTests(unittest.TestCase):
 
     def test_schema_drift_reports_both_versions(self):
         def changed_dump(command, *args, **kwargs):
+            if kwargs.get("stderr") == subprocess.PIPE:
+                raise subprocess.CalledProcessError(1, command, stderr=b"users_username_not_reserved")
             return subprocess.CompletedProcess(command, 0, stdout=str(args[-1]).encode())
 
         with patch.object(run, "run", side_effect=changed_dump):
