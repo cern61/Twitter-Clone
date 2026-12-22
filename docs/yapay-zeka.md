@@ -160,6 +160,7 @@ Ahmet Yasin'in talebiyle Codex iki kurulum yolunu geçici PostgreSQL üzerinde k
 | 8 | Üretim önizlemesinin portu | Varsayılan 4173 portu | **YZ yanıldı:** backend CORS'u bu porta izin vermiyordu; 5173'te yeniden açıldı | — |
 | 9 | Üretim paketinin tarayıcıda kontrolü | Kontrol listesi | Elle denendi, hepsi geçti; `i.pravatar.cc` denenemedi | — |
 | 10 | Yarı saydam başlıkların bulanıklığı | `backdrop-filter` satırlarının sırası + test | Kabul; sorun yalnızca üretim paketinde vardı | `e7a5fd2` |
+| 11 | `#profile/search` ve `#profile/suggestions` mesajı, README'de kurulum bilgileri | İki adı istek göndermeden "bulunamadı" saymak + 14 test; ortam değişkenleri tablosu ve üretim önizlemesi | Kabul; ayrı profil yolu ve portu `vite.config.js`'te sabitlemek uygulanmadı, iki seçenek **reddedildi** | `23b102c`, `ffceee5` |
 
 ### 1. İlk CSP ve örnek verideki avatarlar
 
@@ -244,6 +245,21 @@ Ahmet Yasin'in talebiyle Codex iki kurulum yolunu geçici PostgreSQL üzerinde k
   - **Küçültücüyü değiştirmek (`build.cssMinify`):** Tek bir sıra hatası için daha büyük bir yapılandırma değişikliği olurdu.
 - **Doğrulama:** `tests/styleBuild.test.js`, `style.css`'i Vite'ın hedefleriyle lightningcss'ten geçirip standart satırların hiçbirinin kaybolmadığını kontrol ediyor. Test, eski CSS'te başarısız oluyor (`expected +0 to be 3`), yenisinde geçiyor. Headless Chrome ekran görüntüsünde başlığın arkası bulanıklaştı. Ben de tarayıcıda bulanıklığın geldiğini doğruladım. Ardından `npm run lint`, `npm test` (32 dosya, 415 test) ve `npm run build` geçti.
 - **Commit:** `e7a5fd2`.
+
+### 11. Ayrılmış adlarla açılan profil adresleri ve README'deki kurulum bilgileri
+
+- **Bulgu:** Yusuf'un üçüncü tur manuel testinde `#profile/search` ve `#profile/suggestions` adreslerinin "Bu kullanıcı bulunamadı." yerine "Profil yüklenemedi. Lütfen daha sonra tekrar deneyin." yazdığı görüldü (`docs/test-plan.md`, "Bulunan hatalar", "Genel (22 Aralık)"). Frontend profil için `/api/users/{username}` adresine gidiyor; bu iki ad backend'de arama ve öneri uç noktalarına denk geldiği için profil yerine liste dönüyordu.
+- **YZ'nin önerisi:** `profileService.js`'teki `getUserProfile`'ın bu iki adda (büyük/küçük harf duyarsız) istek göndermeden 404 hatası vermesi. Profil sayfası 404'te zaten doğru mesajı gösterip sol menüyü koruduğu için başka kaynak dosya değişmedi. Listenin backend'deki `ReservedUsernames` ile aynı olması gerektiği koda yorum olarak yazıldı.
+- **Ne oldu:** Claude Code profil tweetleri, takipçi/takip edilen listeleri ve takip et/bırak isteklerini de kontrol etti. `/api/users/search/tweets` gibi yollar sabit uç noktalarla çakışmadığı ve kullanıcı yoksa backend 404 döndüğü için oralara dokunulmadı. İki test dosyasına 14 yeni test eklendi.
+- **README:** "Frontend'i Çalıştırma" bölümüne iki ortam değişkenini anlatan bir tablo ve "Üretim paketini denemek" alt başlığı eklendi. Alt başlık, 8. maddedeki port sorununun tekrarlanmaması için önizlemenin neden 5173 portunda açılması gerektiğini anlatıyor. Bilgiler `.env.example`, `vite.config.js`, `apiClient.js` ve `Program.cs` ile karşılaştırıldı.
+- **Uygulanmayan seçenekler:**
+  - **Profili ayrı bir yola taşımak (ör. `/api/users/by-username/{username}`):** Çakışmayı kökten çözer ve iki listeyi eşit tutma ihtiyacını kaldırırdı. Ancak backend, frontend, testler ve dokümanlar birlikte değişirdi; düşük önemli bir hata için fazla büyük bulundu.
+  - **Portu `vite.config.js`'te sabitlemek (`preview: { port: 5173, strictPort: true }`):** Yalnızca `npm run preview` yazmak yeterli olurdu. İstenen iş README açıklaması olduğu için yapılandırmaya dokunulmadı.
+- **Reddedilen seçenekler:**
+  - **Kontrolü tüm isteklere eklemek:** Diğer isteklerde çakışma olmadığı için gereksiz kod olurdu.
+  - **Liste dönen cevabı "bulunamadı" saymak:** İstek yine giderdi ve backend'deki gerçek bir format hatası "kullanıcı yok" gibi görünürdü.
+- **Doğrulama:** Claude Code düzeltmeyi geçici olarak kapatınca yeni testlerden 13'ü başarısız oldu. Kalan test, `search_1` gibi adların etkilenmediğini sınadığı için iki durumda da geçiyor. Düzeltmeyle birlikte `npm run lint`, `npm test` (32 dosya, 429 test) ve `npm run build` geçti. Ben de tarayıcıda `#profile/search` ve `#profile/Suggestions` adreslerinde "Bu kullanıcı bulunamadı." mesajının göründüğünü ve sol menünün yerinde kaldığını kontrol ettim.
+- **Commit:** `23b102c` (düzeltme ve testler), `ffceee5` (README).
 
 ### Yapay zekâ nerede yanıldı?
 

@@ -28,6 +28,24 @@ describe('profil yükleme hataları', () => {
       .toContain('Bu kullanıcı bulunamadı.');
   });
 
+  // Bu adlar backend'de arama/öneri uçlarına denk gelir ve 200 ile liste döner.
+  it.each(['search', 'Search', 'SEARCH', 'suggestions', 'Suggestions', 'SUGGESTIONS'])(
+    '#profile/%s istek göndermeden "Bu kullanıcı bulunamadı." yazar, menü yerinde kalır',
+    async (username) => {
+      const fetchMock = mockFetch(200, []);
+      window.location.hash = `#profile/${username}`;
+
+      await loadProfile(username);
+
+      const app = document.querySelector('#app');
+      expect(app.querySelector('.sidebar')).not.toBeNull();
+      expect(app.querySelector('a[href="#home"]')).not.toBeNull();
+      expect(app.querySelector('.profile-page').textContent.trim())
+        .toBe('Bu kullanıcı bulunamadı.');
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  );
+
   it('sunucu hatasında genel mesaj gösterilir', async () => {
     mockFetch(500, { title: 'Server Error' });
 

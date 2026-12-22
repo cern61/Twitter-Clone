@@ -270,9 +270,29 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-`.env.local` dosyasındaki `VITE_API_BASE_URL` değeri backend adresini gösterir (varsayılan `http://localhost:5080`). Bu dosya `.gitignore` ile dışarıda tutulur; repoya yalnızca `.env.example` eklenir. Başlatma tamamlandığında http://localhost:5173 adresini açın.
+Başlatma tamamlandığında http://localhost:5173 adresini açın.
+
+Ortam değişkenleri `Frontend/.env.local` dosyasından okunur. Bu dosya `.gitignore` ile dışarıda tutulur; repoya yalnızca `.env.example` eklenir. Bir değeri değiştirince geliştirme sunucusunu yeniden başlatın.
+
+| Değişken | Ne işe yarar? | Örnek değer | Eksik olursa |
+|----------|---------------|-------------|--------------|
+| `VITE_API_BASE_URL` | İsteklerin gönderildiği backend adresi | `http://localhost:5080` | İstekler gönderilmez, "Backend API adresi tanımlanmamış." hatası görünür |
+| `VITE_SUPABASE_URL` | CSP'de profil fotoğraflarına izin verilen Supabase adresi. Supabase panelinde **Project Settings > API > Project URL**'de bulunur | `https://proje-kimligi.supabase.co` | Build uyarı verir, Supabase'deki profil fotoğrafları yüklenmez |
+
+`.env.example`'daki Supabase adresi yalnızca örnektir; profil fotoğraflarının görünmesi için kendi projenizin adresini yazın.
 
 **Sık karşılaşılan sorun:** Uygulama "Backend API adresi tanımlanmamış." hatası veriyorsa `Frontend/.env.local` dosyası eksiktir; `.env.example` dosyasını `.env.local` olarak kopyalayıp geliştirme sunucusunu yeniden başlatın.
+
+#### Üretim paketini denemek
+
+Önce `npm run dev` açıksa kapatın (aynı portu kullanır). Backend çalışırken `Frontend` klasöründe:
+
+```powershell
+npm run build
+npm run preview -- --port 5173 --strictPort
+```
+
+Ardından http://localhost:5173 adresini açın. Önizleme 5173 portunda açılmalıdır: backend'in CORS ayarı (`Backend/Program.cs`) geliştirme ortamında varsayılan olarak yalnızca `http://localhost:3000` ve `http://localhost:5173` adreslerine izin verir; Vite'ın varsayılan önizleme portu 4173'te API istekleri CORS hatası verir. `--strictPort`, 5173 doluysa başka porta geçmek yerine hata verip durur. Ortam değişkenleri pakete build sırasında yazılır; `.env.local` değişirse yeniden build alın.
 
 ---
 
