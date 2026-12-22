@@ -619,8 +619,9 @@ img {
   padding: 10px 20px;
   border-bottom: 1px solid var(--border);
   background: var(--overlay);
-  backdrop-filter: saturate(180%) blur(14px);
+  /* Önce ön ekli: tersi sırada lightningcss (build) standart satırı siliyor. */
   -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
 }
 
 .feed-header h1 {
@@ -1533,8 +1534,8 @@ img {
   padding: 8px 16px;
   border-bottom: 1px solid var(--border);
   background: var(--overlay);
-  backdrop-filter: saturate(180%) blur(14px);
   -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
 }
 
 .profile-header h1 {
@@ -2604,8 +2605,8 @@ img {
     padding: 0 6px env(safe-area-inset-bottom);
     border-top: 1px solid var(--border);
     background: var(--overlay);
-    backdrop-filter: saturate(180%) blur(14px);
     -webkit-backdrop-filter: saturate(180%) blur(14px);
+    backdrop-filter: saturate(180%) blur(14px);
     overflow: visible;
   }
 
