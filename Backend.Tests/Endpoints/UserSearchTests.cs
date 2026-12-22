@@ -75,8 +75,10 @@ public class UserSearchTests : IClassFixture<ApiTestFactory>
         await RegisterAsync(factory, "veli_can", "Veli Can");
 
         // "ali" kullanıcı adında (ali_yilmaz) ve görünen adda (Zeynep Ali) geçiyor; sonuç kullanıcı adına göre sıralı.
-        Assert.Equal(new[] { "ali_yilmaz", "zeynep_k" }, await SearchAsync(factory, "ALI"));
-        Assert.Equal(new[] { "veli_can" }, await SearchAsync(factory, "@veli"));
+        string[] aliResults = ["ali_yilmaz", "zeynep_k"];
+        string[] veliResults = ["veli_can"];
+        Assert.Equal(aliResults, await SearchAsync(factory, "ALI"));
+        Assert.Equal(veliResults, await SearchAsync(factory, "@veli"));
         Assert.Empty(await SearchAsync(factory, "olmayan"));
     }
 
@@ -88,7 +90,8 @@ public class UserSearchTests : IClassFixture<ApiTestFactory>
         await RegisterAsync(factory, "abxcd", "Ikinci");
 
         // LIKE'ta _ "herhangi bir karakter" demektir; aramada düz metin olarak ele alınmalı.
-        Assert.Equal(new[] { "ab_cd" }, await SearchAsync(factory, "b_c"));
+        string[] expected = ["ab_cd"];
+        Assert.Equal(expected, await SearchAsync(factory, "b_c"));
     }
 
     [Fact]
