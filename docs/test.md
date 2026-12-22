@@ -34,12 +34,23 @@ Ayarlar `UseSetting` ile verilir; `Program.cs` `Jwt:Secret` değerini uygulama k
 
 ## Test dosyaları
 
+23 Aralık 2026'da `main` (`52ab20f`) üzerinde sayıldı:
+
+| Proje | Dosya | Test | Sonuç |
+|-------|-------|------|-------|
+| Backend (`Backend.Tests`, xUnit) | 18 test dosyası, 3 altyapı dosyası | 174 (22'si PostgreSQL/Testcontainers) | 174/174 geçti |
+| Frontend (`Frontend/tests`, Vitest) | 32 test dosyası, 1 yardımcı dosya | 429 | 429/429 geçti |
+
+### Backend (`Backend.Tests/`)
+
 | Dosya | Kapsam |
 |-------|--------|
 | `Services/CursorEncodingTests.cs` | Cursor'ın URL-güvenli kodlanması ve geri çözülmesi; bozuk, boş, çok uzun girdide `null` dönmesi |
 | `Services/TweetPagingTests.cs` | "Daha eski tweetler" filtresi; aynı zamanlı tweetlerde `Id` ile sıralama |
 | `Services/JwtTokenServiceTests.cs` | Token içeriği (`sub`, kullanıcı adı), issuer/audience, 30 dk süre, yanlış anahtarla doğrulanamama |
-| `Endpoints/AuthEndpointsTests.cs` | Kayıt/giriş girdi doğrulaması |
+| `Endpoints/AuthEndpointsTests.cs` | Kayıt/giriş girdi doğrulaması; `search` ve `suggestions` gibi ayrılmış kullanıcı adlarıyla kaydın (büyük/küçük harf duyarsız) `400` ile reddedilmesi |
+| `Endpoints/AuthRateLimitTests.cs` | Giriş ve kayıt için istek sınırı: ilk istekler geçer, sınır aşılınca `429`; `Retry-After` başlığı ve Türkçe hata; giriş ve kayıt aynı sınırı paylaşır, her IP'nin ayrı sayacı vardır, sınır dolunca diğer uçlar çalışmaya devam eder |
+| `Endpoints/AvatarAndSuggestionTests.cs` | Avatar yükleme: tokensız `401`, `multipart` olmayan istek, dosya alanı yok, boş dosya, 4 MB üstü, desteklenmeyen tür, bildirilen türle içeriğin uyuşmaması ve sahte resim (dosya imzası kontrolü) `400`; geçerli PNG/JPEG yüklenip profil güncellenir, depolama hatasında eski avatar korunur. Öneriler: tokensız `401`, kendisi ve takip edilenler hariç, ada göre sıralı, en fazla 5 kişi, başka kullanıcı yoksa boş liste |
 | `Endpoints/AuthFlowTests.cs` | Kayıt → token → korumalı uç nokta; giriş (kullanıcı adı/e-posta); tekrarlanan kullanıcı adı/e-posta (büyük/küçük harf duyarsız); şifrenin BCrypt ile saklanması ve yanıtta dönmemesi; yanlış şifre ve olmayan kullanıcı için `401` |
 | `Endpoints/UserEndpointsTests.cs` | Olmayan profil `404`, tokensız profil güncelleme `401` |
 | `Endpoints/ProfileAndFollowEndpointsTests.cs` | Tokensız takip/takipten çıkma; görünen ad, bio, konum uzunlukları; web sitesi ve avatar için yalnızca `http/https` (`javascript:` ve `data:` adresleri reddedilir); birden fazla hatanın birlikte bildirilmesi |
@@ -50,6 +61,7 @@ Ayarlar `UseSetting` ile verilir; `Program.cs` `Jwt:Secret` değerini uygulama k
 | `Endpoints/MessageEndpointsTests.cs` | Tokensız mesaj işlemleri; mesaj içeriği 1-1000 karakter; bozuk cursor |
 | `Endpoints/NotificationEndpointsTests.cs` | Tokensız bildirim işlemleri; bozuk cursor; geçersiz bildirim id'si |
 | `Endpoints/UserSearchTests.cs` | Kullanıcı arama: boş / eksik / yalnızca `@` olan arama boş liste döner, 50 karakterden uzun arama `400`; kullanıcı adı veya görünen adda, harf duyarsız eşleşme; `_` karakterinin joker değil düz metin sayılması; en fazla 10 sonuç. **PostgreSQL:** aynı kuralların `citext` ve `LIKE ... ESCAPE` ile gerçek veritabanında doğrulanması |
+| `Endpoints/CursorFlowPostgresTests.cs` | **PostgreSQL:** sayfalar arasında yeni gönderi ve silme olsa da profil sırasının korunması; aynı zaman damgalı mesaj ve bildirimlerin her birinin tam bir kez dönmesi |
 | `Endpoints/SocialFlowPostgresTests.cs` | **PostgreSQL:** takip (sayaçlar, listeler, bildirim, tekrar takip, kendini takip, ana akışa düşme/çıkma); beğeni (sayaç, bildirim, tekrar beğeni, kendi tweetinde bildirim olmaması, geri alma); yanıt (sayaç, liste, bildirim); bildirimleri tek tek/topluca okundu yapma, başkasının bildirimine `404`; mesajlaşma (okunmamış sayısı, sohbet listesi, okundu olma, iki taraftan sıralı görünme, kendine mesaj, olmayan kullanıcı, üçüncü kişinin sohbeti görememesi) |
 
 ### Frontend (`Frontend/tests/`)
@@ -67,6 +79,30 @@ Servisler gerçek backend'e gitmez; `fetch` taklit edilir (mock), `sessionStorag
 | `services/profileService.test.js` | Profil getirme (kırpma, boş ad, `404`, eksik veri); profil tweetleri; profil güncelleme (boş alanların `null` gönderilmesi, doğrulama hatası); avatar yükleme (girişsiz/dosyasız istek atmama, yalnızca JPEG/PNG/WebP, 4 MB sınırı, `multipart` form verisi); takip `POST` / bırakma `DELETE`, `@` temizleme; takipçi/takip edilen listeleri; öneriler |
 | `components/tweetCardRender.test.js` | Tweet kartının içeriği, profil linkleri, negatif/geçersiz sayıların `0` gösterilmesi, beğeni erişilebilirlik etiketleri, gizli yanıt kutusu ve `0/280` sayacı (`tweetCard.test.js`'teki temel durumları tamamlar). **XSS:** içerik, ad, kullanıcı adı ve avatardaki HTML/`<script>` düz metin olarak görünür; tweet id'si ve ad ile öznitelikten kaçılamaz; profil linki URL için kodlanır; `data:` avatar resim olarak yüklenmez |
 | `pages/profilePage.test.js` | Profil bilgileri ve sayıları, boş bio/konum, kendi profilinde düzenleme / başkasında takip ve mesaj butonu, avatar ve web sitesi linki (`target=_blank`, `rel=noopener noreferrer`). **XSS:** ad, bio ve konumdaki HTML düz metin görünür; avatar alt metni ve düzenleme formu alanlarından kaçılamaz; `javascript:`, `data:`, `vbscript:` adresleri link ya da resim olarak kullanılmaz |
+| `services/apiClient.test.js` | Ortak istek katmanı: token'ın `Authorization` başlığına eklenmesi, `auth: false`, query parametreleri, JSON ve `FormData` gövde; `401`'de oturumu kapatıp girişe yönlendirme; hata mesajının seçilme sırası (doğrulama hataları → `detail` → `title` → `message`); `429`'da Türkçe uyarı ve `Retry-After`; `204` ve boş gövde |
+| `services/session.test.js` | Oturum: token ve kullanıcının saklanıp okunması, bozuk JSON, `clearSession`; süresi dolmuş token ile gelen `401`'de oturumun kapanması |
+| `services/messageService.test.js` | Mesaj servisi: girişsiz istek atmama, sohbet listesi, okunmamış sayısı, cursor ile geçmiş, boş ve 1000 karakteri aşan mesajı engelleme, ağ hatası |
+| `services/notificationService.test.js` | Bildirim servisi: girişsiz istek atmama, cursor, bozuk cevap ve `400`, `401`'de çıkış, okunmamış sayısı, tek ve toplu okundu işaretleme |
+| `services/profileServiceErrors.test.js` | Profil güncelleme ve öneriler için sunucuya ulaşılamadığında Türkçe hata |
+| `components/tweetCard.test.js` | Tweet kartının temel durumları: düz metin içerik, yalnızca http(s) avatar, beğeni ve sayılar, sil butonunun yalnızca sahibine görünmesi, zaman alanı |
+| `components/sidebar.test.js` | Sol menü: aktif sayfa, profil güncellenince kullanıcı kartının yenilenmesi |
+| `components/toast.test.js` | Bilgi mesajları: 4 saniyede kaybolma, `role=alert`/`status`, kapat butonu, en fazla 3 mesaj, HTML'in yorumlanmaması |
+| `components/confirmDialog.test.js` | Onay penceresi: onay/Vazgeç/Esc/arka plana tıklama, tehlikeli işlemde odağın Vazgeç'te başlaması |
+| `components/navBadgePolling.test.js` | Menü rozetlerinin 30 saniyede bir yenilenmesi; girişsiz, giriş/kayıt sayfasında ve mesajlar sayfasında istek atmama |
+| `controllers/homeFeed.test.js` | Ana sayfa akışı: yükleniyor ve boş durum metinleri (Takip ettiklerin / Keşfet), yanıt ve silinmişlerin gizlenmesi, "Daha Fazla" ile cursor'lı sayfalama, tekrar eden gönderinin eklenmemesi, hatalar, eski isteklerin yeni sonucun üzerine yazmaması |
+| `controllers/tweetInteractions.test.js` | Tweet üzerindeki işlemler: detaya gitme, beğeni/geri alma ve sayı, silme (onay, profil sayısı, boş durum), Paylaş (dokunmatikte paylaşım menüsü, masaüstünde pano ve "Bağlantı kopyalandı"), yanıt kutusu (yükleme, sayaç, emoji sayımı, gönderme, hatalar) |
+| `pages/messagesPage.test.js` | Mesajlar sayfası: sohbet listesi ve okunmamış sayısı, sohbet açma, boş sohbet, mesaj gönderme, boş mesajı engelleme, kullanıcı arayıp sohbet başlatma, 5 saniyede bir yenileme |
+| `pages/notificationsPage.test.js` | Bildirimler sayfası: göreli zaman (şimdi, dk, sa, g), bildirim türüne göre hedef sayfa, okunmuş/okunmamış görünüm, silinmiş gönderi, XSS ve `javascript:` avatar, sayfalama, "Tümünü okundu işaretle", rozetin 99+ gösterimi |
+| `pages/profileActions.test.js` | Profil işlemleri: takip et/bırak ve sayı, mesaj butonu, takipçi/takip edilen listeleri, düzenleme formu (iptal, kaydet, hata), profil gönderilerinde sayfalama ve hatalar |
+| `pages/profileAvatarUpload.test.js` | Avatar yükleme ekranı: desteklenmeyen dosya, sunucu ve ağ hatasında "yükleniyor" yazısının kalkması, hatalı dosyadan sonra geçerli dosyayla başarılı yükleme |
+| `pages/profileLoadErrors.test.js` | Profil yükleme hataları: olmayan kullanıcıda menü yerinde kalır ve "Bu kullanıcı bulunamadı." yazar; `#profile/search` ve `#profile/suggestions` (her harf biçimiyle) istek göndermeden aynı mesajı gösterir; sunucu ve ağ hatasında genel mesaj |
+| `pages/profileLogout.test.js` | Çıkış butonunun yalnızca kendi profilinde görünmesi |
+| `utils/paginatedList.test.js` | Ortak sayfalı liste yardımcısı: yükleniyor/boş durum, cursor ile sonraki sayfa, süzme ve boş sayfaları atlama, hataların yeri, eski isteklerin ve sayfadan çıkışın sonucu bozmaması, `reset` |
+| `utils/poller.test.js` | Otomatik yenileme zamanlayıcısı: aralık, iş bitmeden yenisini başlatmama, gizli sekmede durma, sayfadan çıkınca kapanma, hatada durmama |
+| `xss.test.js` | Uygulama genelinde XSS: tweet, profil, düzenleme formu, sol menü, bildirim, mesajlar ve hata mesajlarında HTML'in düz metin çizilmesi; güvenli URL kontrolünün `javascript:`, `data:`, `vbscript:` ve göreli adresleri reddetmesi; `escapeHTML` |
+| `styleBuild.test.js` | Üretim CSS'inde küçültmeden sonra `backdrop-filter` satırlarının korunması |
+| `viteConfig.test.js` | CSP'ye eklenen Supabase adresi: tanımsızsa eklenmez, yalnızca kök adres kullanılır, CSP'yi bozacak değerler reddedilir |
+| `helpers.js` | Test değil: ortak giriş (`login`), DOM'a çizme (`renderToDom`) ve XSS denemeleri (`XSS_PAYLOADS`) yardımcıları |
 
 ## Ek doğrulamalar ve sınırlar
 
