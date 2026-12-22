@@ -1,7 +1,9 @@
 [run]
 branch = True
 relative_files = True
-include = database/tests/run.py
+include =
+    database/tests/run.py
+    database/tests/concurrency.py
 data_file = TestResults/.coverage
 
 [report]
