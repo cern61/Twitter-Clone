@@ -139,7 +139,7 @@ Genel kapsamayı düşüren tek bölüm arayüz kodu: `main.js` tek başına kap
 
 ### Taramayı tekrarlama
 
-Docker ve .NET 8 SDK olan bir makinede (ör. Codespace), depo kök klasöründen:
+Docker ve .NET 8 SDK olan bir makinede önce [Python kapsam raporunu](database.md#python-test-aracının-kapsamı) üretin veya aynı commit'in `database-python-coverage` çıktısını `TestResults/` altına açın. Ardından depo kökünden çalıştırın.
 
 ```bash
 docker run -d --name sonarqube -p 9000:9000 sonarqube:community
@@ -153,9 +153,10 @@ dotnet tool install --global dotnet-sonarscanner
 dotnet sonarscanner begin /k:"mavi-twitter" /d:sonar.host.url="http://localhost:9000" /d:sonar.token="$SONAR_TOKEN" \
   /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
   /d:sonar.javascript.lcov.reportPaths="Frontend/coverage/lcov.info" \
+  /d:sonar.python.coverage.reportPaths="TestResults/python-coverage.xml" \
   /d:sonar.exclusions="**/node_modules/**,**/bin/**,**/obj/**,Frontend/coverage/**,Frontend/dist/**,TestResults/**" \
   /d:sonar.coverage.exclusions="Backend.Tests/**,Frontend/tests/**,**/*.config.js" \
-  /d:sonar.test.inclusions="Backend.Tests/**,Frontend/tests/**"
+  /d:sonar.test.inclusions="Backend.Tests/**,Frontend/tests/**,database/tests/test_*.py"
 dotnet build Backend.Tests/Backend.Tests.csproj -c Release
 dotnet test Backend.Tests/Backend.Tests.csproj -c Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults \
   -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover

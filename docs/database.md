@@ -44,6 +44,23 @@ python database/tests/run.py
 3. [Kısıt testleri](../database/tests/constraints.sql) 20 hatalı yazmanın beklenen kısıtla reddedildiğini doğrular. Ayrıca soft delete sonrasında yanıtın korunduğunu, fiziksel silmede ilişkili yanıtın kaldırıldığını sınar.
 4. [Sorgu planlarını](database-performance.md) ölçer. Bu kontroller Docker gerektirmez. HTTP üzerinden PostgreSQL testleri ayrıca Testcontainers ile çalışır.
 
+## Python test aracının kapsamı
+
+CI, [altı hata senaryosunu](../database/tests/test_run.py) ve gerçek PostgreSQL çalışmasını aynı raporda birleştirir. Birim testleri sunucunun açılamamasını, hata sonrası temizliği, şema farkını ve beklenmedik örnek veri sonuçlarını denetler. Başarılı kurulumlar geçici PostgreSQL üzerinde çalışır. Bu ölçüm `run.py` satırlarını ve dallarını kapsar. SQL kuralları ayrıca bütünlük ve kısıt testleriyle doğrulanır.
+
+Depo kökünde etkin bir Python sanal ortamıyla çalıştırın. Kapsam ölçümü yapmadan yalnızca SQL kontrollerini çalıştırmak için ek Python paketi gerekmez.
+
+```bash
+python -m pip install -r database/tests/requirements.txt
+python -c "from pathlib import Path; Path('TestResults').mkdir(exist_ok=True)"
+python -m coverage run -m unittest discover -s database/tests -v
+python -m coverage run --append database/tests/run.py
+python -m coverage report
+python -m coverage xml
+```
+
+[Kapsam ayarları](../.coveragerc) dosya yollarını depo köküne göre kaydeder. GitHub Actions, `TestResults/python-coverage.xml` dosyasını `database-python-coverage` adıyla yedi gün saklar. [SonarQube taramasında](test.md#taramayı-tekrarlama) aynı commit'in raporunu kullanın.
+
 ## Tasarım kararları
 
 [ADR-0001](adr/0001-postgresql-sema-yonetimi.md) şema yönetimi seçeneklerini, yükseltme sırasında veri korumasını ve kararın yeniden değerlendirileceği koşulları açıklar.
