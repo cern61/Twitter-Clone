@@ -119,13 +119,81 @@ Servisler gerçek backend'e gitmez; `fetch` taklit edilir (mock), `sessionStorag
 | Silinen tweetler akışlarda listeleniyordu (`docs/backend.md`'ye aykırı). | `TweetFlowTests`: tweet atılıp silindikten sonra genel akış kontrol edildi. `ProjectTweets` içindeki `IgnoreQueryFilters()` tüm sorgunun soft delete filtresini kapatıyordu. | `2e611bd`: `TweetPaging.ReadAsync` içine `DeletedAt == null` eklendi. |
 | Profil alanlarında emojiler 2 karakter sayılıyordu. | Doğrulama kodu incelenirken fark edildi; tweet ve mesajda karakterler `EnumerateRunes()` ile sayılırken profilde `string.Length` kullanılıyordu. | `2e611bd`: `EnumerateRunes().Count()` kullanıldı; `EmojiLengthTests` ile doğrulandı. |
 
-## Kod kalitesi raporu (SonarQube)
+## Final kalite raporu
+
+[19d1676](https://github.com/cern61/Twitter-Clone/commit/19d167611161a971e976a803869035c3dd0ea6c3) · 22 Aralık 2026 · [GitHub Actions #51146408994](https://github.com/cern61/Twitter-Clone/actions/runs/51146408994)
+
+Üç CI işi de geçti. SonarQube Community Build 26.12 üzerinde yerel taramanın Quality Gate sonucu **Passed**. Aşağıdaki değerler bu sürümün tamamına aittir.
+
+| Ölçüt | Sonuç |
+|---|---|
+| Reliability / Security / Maintainability | A / A / A |
+| Bug / güvenlik açığı / code smell | 0 / 0 / 0 |
+| İnceleme bekleyen güvenlik noktası | 0 |
+| Genel kapsam | %87,9 |
+| Satır / dal kapsamı | %91,1 / %81,4 |
+| Tekrarlanan satır oranı | %0,0 |
+
+### Ölçümün dayanakları
+
+- **Backend** — Release derlemesinde uyarı yok. 174 testin tamamı geçti. Bunların 22'si gerçek PostgreSQL üzerinde çalıştı. Atlanan test yok. CI'daki `backend-test-results` çıktısından Cobertura verileri Sonar genel kapsam formatına çevrildi. Derleyicinin `obj/` altında ürettiği kaynaklar dışarıda bırakıldı.
+- **Frontend** — CI'da ESLint, Vitest, üretim derlemesi ve CSP yer tutucu kontrolü geçti. Aynı sürümün yerel Vitest çalışmasında 32 dosyada 415 test geçti. V8 satır kapsamı %91,84. SonarQube'a LCOV aktarıldı.
+- **Veritabanı** — CI'da 11 Python birim testi ve geçici PostgreSQL kontrolleri çalıştı. `database-python-coverage` çıktısına göre 139 satırın 134'ü, 36 dalın 31'i kapsandı. coverage.py toplamı %94,29. Bu değer [Python test aracını](database.md#python-test-aracının-kapsamı) ölçer. SQL betiklerinin kapsam yüzdesi değildir.
+
+### 23 Aralık 2026 · Birleşik sürüm kontrolü
+
+[PR #39](https://github.com/cern61/Twitter-Clone/pull/39) (`f74637f`),
+[PR #40](https://github.com/cern61/Twitter-Clone/pull/40) (`3f792cd`) ve
+[PR #41](https://github.com/cern61/Twitter-Clone/pull/41) (`87e27ea`)
+yerelde `19d1676` üzerinde birlikte doğrulandı. Bu ölçüm, üç PR'ın
+GitHub'da birleştiği veya 002'nin ortak veritabanına uygulandığı anlamına gelmez.
+
+- Temiz kurulum ve eski sürümden yükseltme aynı şemayı verdi. Çakışan adla yükseltme reddedildi. Eksik veya farklı tanımlanmış altı indeks senaryosu yakalandı.
+- Python kapsamı yeniden ölçüldü. 11 birim testi ve geçici PostgreSQL kontrolleri geçti. 160 satırın 153'ü ve 44 dalın 38'i kapsandı (**%93,63**).
+- Backend, Backend.Tests ve Frontend klasörlerinde `19d1676` ile fark olmadığı doğrulandı. Bu nedenle bu sürümün backend ve frontend kapsam verileri yeniden kullanıldı. Release derlemesinde uyarı veya hata yoktu.
+- SonarQube Quality Gate geçti. Reliability, Security ve Maintainability A. Genel kapsam %87,9, satır kapsamı %91,1 ve dal kapsamı %81,4. Bug, güvenlik açığı, code smell ve security hotspot sayıları sıfır. Kod tekrarı %0,0.
+
+### Sınırlar ve takip
+
+- [Manuel testlerde](test-plan.md) 23 senaryo geçti. Ek kontrolde `#profile/search` ve `#profile/suggestions` için yanlış hata mesajı gözlendi. Kayıtta bu adların reddedilmesi, elle girilen bağlantıların doğru mesajı gösterdiğini kanıtlamaz.
+- CI bir Supabase örnek adresiyle derleme yapar. Canlı avatar yüklemesi [üretim paketi kontrolünde](yapay-zeka.md#9-üretim-paketinin-tarayıcıda-kontrolü) ayrıca denenmiştir.
+- Kapsam değerlerini karşılaştırırken aynı sürümün backend, frontend ve Python raporlarını kullanın. CI çıktıları yedi gün saklanır. Süre dolduğunda aşağıdaki komutlarla raporları yeniden üretin.
+
+### Taramayı tekrarlama
+
+Docker ve .NET 8 SDK olan bir makinede önce [Python kapsam raporunu](database.md#python-test-aracının-kapsamı) üretin veya aynı commit'in `database-python-coverage` çıktısını `TestResults/` altına açın. Ardından depo kökünden çalıştırın.
+
+```bash
+docker run -d --name sonarqube -p 9000:9000 sonarqube:community
+# http://localhost:9000 → admin / admin ile gir, şifreyi değiştir,
+# My Account > Security bölümünden "Global Analysis Token" üret:
+export SONAR_TOKEN=buraya_token
+dotnet tool install --global dotnet-sonarscanner
+
+(cd Frontend && npm ci && npm run test:coverage)
+
+dotnet sonarscanner begin /k:"mavi-twitter" /d:sonar.host.url="http://localhost:9000" /d:sonar.token="$SONAR_TOKEN" \
+  /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
+  /d:sonar.javascript.lcov.reportPaths="Frontend/coverage/lcov.info" \
+  /d:sonar.python.coverage.reportPaths="TestResults/python-coverage.xml" \
+  /d:sonar.exclusions="**/node_modules/**,**/bin/**,**/obj/**,Frontend/coverage/**,Frontend/dist/**,TestResults/**" \
+  /d:sonar.coverage.exclusions="Backend.Tests/**,Frontend/tests/**,**/*.config.js" \
+  /d:sonar.test.inclusions="Backend.Tests/**,Frontend/tests/**,database/tests/test_*.py"
+dotnet build Backend.Tests/Backend.Tests.csproj -c Release
+dotnet test Backend.Tests/Backend.Tests.csproj -c Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults \
+  -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+```
+
+Sonuçlar `http://localhost:9000/dashboard?id=mavi-twitter` adresinde görünür.
+
+## Önceki ölçüm (11 Aralık)
 
 Ölçüm tarihi: 11 Aralık 2026 · Araçlar: SonarQube Community Build 26.12 (Docker), SonarScanner for .NET 12.1 · Kapsama: coverlet (OpenCover) + Vitest (`@vitest/coverage-v8`, lcov)
 
 Backend (C#) ve frontend (JavaScript, CSS) tek SonarQube projesi olarak tarandı. Taramadan önce 151 backend testi ve 51 frontend testi kapsama raporuyla çalıştırıldı; hepsi geçti. Test dosyaları kod olarak değil test olarak sayıldı (`Backend.Tests/**`, `Frontend/tests/**`).
 
-> **Not:** Bu tarama, Mesajlar ve Bildirimler sayfalarını ekleyen PR #19'dan önce yapıldı. PR #19 ve PR #25 ile `main.js` ve sayfa kodları birkaç dosyaya bölündü. Aynı kural kapsamındaki (beklenmeyen Promise) çağrılar yeni dosyalarda da düzeltildi; aşağıda ikisi ayrı ayrı yazıyor. Yeni sayfalar dahil güncel ölçüm, teslimden önceki son taramayla bu bölüme eklenecek.
+> **Not:** Bu tarama, Mesajlar ve Bildirimler sayfalarını ekleyen PR #19'dan önce yapıldı. PR #19 ve PR #25 ile `main.js` ve sayfa kodları birkaç dosyaya bölündü. Aynı kural kapsamındaki (beklenmeyen Promise) çağrılar yeni dosyalarda da düzeltildi; aşağıda ikisi ayrı ayrı yazıyor. Güncel ölçüm yukarıdaki final raporundadır.
 
 ### Sonuç
 
@@ -157,7 +225,7 @@ Hocanın ön değerlendirmesindeki taramada Reliability C (1 bug) çıkmıştı.
 - Neredeyse aynı olan `GetFollowersAsync` ve `GetFollowingAsync` ortak `GetFollowListAsync` yardımcısını kullanıyor.
 - `AppDbContext.OnModelCreating` girintisi Ceren tarafından PR #20'de düzeltildi.
 
-### Kapsama dağılımı (son tarama)
+### Kapsama dağılımı (11 Aralık)
 
 | Bölüm | Kapsama | Satır kapsaması |
 |-------|---------|-----------------|
@@ -168,38 +236,10 @@ Hocanın ön değerlendirmesindeki taramada Reliability C (1 bug) çıkmıştı.
 
 Genel kapsamayı düşüren tek bölüm arayüz kodu: `main.js` tek başına kapsanacak 1816 satırın 534'ünü oluşturuyor ve otomatik testi yok. PR #19 ile arayüz kodu bölündü ve bileşen, sayfa ve servis testleri eklendi; bu tablo o tarihten önceki durumu gösteriyor. Güncel manuel senaryolar [test planında](test-plan.md) yer alır.
 
-### Kalanlar
+### 11 Aralık itibarıyla kalanlar
 
 - Kod tekrarı %1,9 (4 blok, 104 satır): `main.js` ve `profileService.js` içinde benzer yükleme blokları. Quality Gate eşiğinin (%3) altında; puanı etkilemiyor.
 - Açık bulgu yok (0 bug, 0 güvenlik açığı, 0 code smell, 0 security hotspot).
-
-### Taramayı tekrarlama
-
-Docker ve .NET 8 SDK olan bir makinede önce [Python kapsam raporunu](database.md#python-test-aracının-kapsamı) üretin veya aynı commit'in `database-python-coverage` çıktısını `TestResults/` altına açın. Ardından depo kökünden çalıştırın.
-
-```bash
-docker run -d --name sonarqube -p 9000:9000 sonarqube:community
-# http://localhost:9000 → admin / admin ile gir, şifreyi değiştir,
-# My Account > Security bölümünden "Global Analysis Token" üret:
-export SONAR_TOKEN=buraya_token
-dotnet tool install --global dotnet-sonarscanner
-
-(cd Frontend && npm ci && npm run test:coverage)
-
-dotnet sonarscanner begin /k:"mavi-twitter" /d:sonar.host.url="http://localhost:9000" /d:sonar.token="$SONAR_TOKEN" \
-  /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
-  /d:sonar.javascript.lcov.reportPaths="Frontend/coverage/lcov.info" \
-  /d:sonar.python.coverage.reportPaths="TestResults/python-coverage.xml" \
-  /d:sonar.exclusions="**/node_modules/**,**/bin/**,**/obj/**,Frontend/coverage/**,Frontend/dist/**,TestResults/**" \
-  /d:sonar.coverage.exclusions="Backend.Tests/**,Frontend/tests/**,**/*.config.js" \
-  /d:sonar.test.inclusions="Backend.Tests/**,Frontend/tests/**,database/tests/test_*.py"
-dotnet build Backend.Tests/Backend.Tests.csproj -c Release
-dotnet test Backend.Tests/Backend.Tests.csproj -c Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults \
-  -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
-dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
-```
-
-Sonuçlar `http://localhost:9000/dashboard?id=mavi-twitter` adresinde görünür.
 
 ## Bağımlılık güncellemeleri (Dependabot)
 
