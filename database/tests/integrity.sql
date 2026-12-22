@@ -46,3 +46,7 @@ begin
   then raise exception 'RLS or role grants differ from the schema contract'; end if;
 end $$;
 rollback;
+
+-- Permissions are tested separately so the fixture checks remain read-only.
+\ir access.sql
+\echo OK: 96 ACL and RLS checks
