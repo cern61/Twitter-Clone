@@ -280,7 +280,8 @@ public static class UserEndpoints
     }
 
     private static async Task<IResult> GetTweetsAsync(
-        string username, HttpContext context, AppDbContext db, string? cursor, CancellationToken cancellationToken)
+        string username, HttpContext context, AppDbContext db, string? cursor,
+        bool? includeReplies, CancellationToken cancellationToken)
     {
         var user = await db.Users.SingleOrDefaultAsync(candidate => candidate.Username == username, cancellationToken);
         if (user is null)
@@ -294,7 +295,13 @@ public static class UserEndpoints
             return ApiHelpers.InvalidCursor();
         }
 
-        var query = TweetPaging.BeforeCursor(db.Tweets.Where(tweet => tweet.UserId == user.Id), parsedCursor);
+        var tweets = db.Tweets.Where(tweet => tweet.UserId == user.Id);
+        // Eski istemciler yanıtları almaya devam eder. Profil sekmesi yalnızca ana gönderileri ister.
+        if (includeReplies == false)
+        {
+            tweets = tweets.Where(tweet => tweet.ParentId == null);
+        }
+        var query = TweetPaging.BeforeCursor(tweets, parsedCursor);
         Guid? viewerId = context.User.Identity?.IsAuthenticated == true
             ? ApiHelpers.CurrentUserId(context)
             : null;

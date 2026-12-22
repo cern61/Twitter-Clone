@@ -23,7 +23,7 @@ export async function getUserTweets(username, cursor = null) {
   const data = await apiRequest(
     `/api/users/${encodeURIComponent(username.trim())}/tweets`,
     {
-      query: { cursor: cursor || null },
+      query: { cursor: cursor || null, includeReplies: false },
       networkError: 'Profil gönderilerine ulaşılamadı.',
       errorPrefix: 'API hatası.'
     }

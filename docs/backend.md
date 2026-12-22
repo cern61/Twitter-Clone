@@ -30,7 +30,7 @@ Geliştirme ortamında Swagger UI `/swagger` adresindedir; `/health` veritabanı
 | `GET` | `/api/users/suggestions` | Evet | Takip edilmeyen en fazla 5 kullanıcı önerisi (kullanıcı adına göre sıralı) |
 | `PUT` | `/api/users/me` | Evet | Görünen ad ve profil alanlarını günceller |
 | `POST` | `/api/users/me/avatar` | Evet | Profil fotoğrafı yükler (`multipart/form-data`, alan adı `file`); güncel profili döndürür |
-| `GET` | `/api/users/{username}/tweets` | Hayır | Profil tweetleri ve yanıtları |
+| `GET` | `/api/users/{username}/tweets` | Hayır | Varsayılan olarak gönderiler ve yanıtlar. Profil sekmesi `?includeReplies=false` ile sayfalamadan önce yanıtları dışarıda bırakır. |
 | `GET` | `/api/users/{username}/followers` | Hayır | En fazla 100 takipçi |
 | `GET` | `/api/users/{username}/following` | Hayır | En fazla 100 takip edilen |
 | `POST` / `DELETE` | `/api/users/{username}/follow` | Evet | Takip et / takipten çık |

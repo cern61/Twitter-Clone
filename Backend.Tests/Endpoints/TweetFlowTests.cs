@@ -257,6 +257,28 @@ public class TweetFlowTests
     // ---- Bozuk cursor (kayıtlı kullanıcı / var olan tweet ile) ----
 
     [Fact]
+    public async Task ProfileTweets_CanExcludeRepliesBeforePaging_WithoutChangingDefault()
+    {
+        using var factory = new AuthTestFactory();
+        using var client = await RegisterAndLoginAsync(factory, "ali_test");
+        var parent = await PostTweetAsync(client, "Ana gönderi");
+        for (var i = 0; i < 21; i++)
+        {
+            using var response = await client.PostAsJsonAsync("/api/tweets",
+                new CreateTweetRequest($"Yanıt {i}", parent.Id));
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        const string url = "/api/users/ali_test/tweets";
+        var all = (await client.GetFromJsonAsync<PageResponse<TweetResponse>>(url))!;
+        Assert.Contains(all.Items, tweet => tweet.ParentId == parent.Id);
+        Assert.NotNull(all.NextCursor);
+        var posts = (await client.GetFromJsonAsync<PageResponse<TweetResponse>>(url + "?includeReplies=false"))!;
+        Assert.Equal(parent.Id, Assert.Single(posts.Items).Id);
+        Assert.Null(posts.NextCursor);
+    }
+
+    [Fact]
     public async Task ProfileTweets_InvalidCursor_ReturnsValidationError()
     {
         using var factory = new AuthTestFactory();
