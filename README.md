@@ -374,6 +374,8 @@ Bağlantı değerlerini Supabase **Session pooler** ayarlarından alın; `<...>`
 
 ## 🧪 Test
 
+[Final kalite raporu ve SonarQube sonuçları](docs/test.md#final-kalite-raporu)
+
 Backend testleri `Backend.Tests` projesindedir (xUnit). Testler uygulamayı bellekte ayağa kaldırır ve API'ye gerçek HTTP istekleri gönderir. **Ortak Supabase veritabanına hiç bağlanmaz:** veritabanı gerektiren testler bellekte geçici bir SQLite veritabanı, bildirim ve mesaj akışları ise Docker'da `database/schema.sql` ile kurulan geçici bir PostgreSQL kullanır; test bitince ikisi de silinir. Frontend servisleri Vitest ile test edilir. Tüm testler GitHub Actions CI hattında her pull request'te otomatik çalışır.
 
 Depo kök klasöründen:
