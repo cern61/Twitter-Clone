@@ -55,3 +55,9 @@ analyze users;
 explain (analyze, buffers) execute find_user('%9999%');
 select pg_size_pretty(pg_relation_size('trial_username') + pg_relation_size('trial_display')) as trial_size;
 rollback;
+
+-- Each trial starts with only the original fixture and rolls back independently.
+\set scale 2000
+\ir benchmark.sql
+\set scale 20000
+\ir benchmark.sql
