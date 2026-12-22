@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # 001 öncesi gerçek şema Git geçmişinden okunur.
       - name: PostgreSQL araçlarını hazırla
@@ -66,7 +66,7 @@ jobs:
 
     steps:
       - name: 📥 Kodu çek
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 🧰 .NET 8 SDK kur
         uses: actions/setup-dotnet@v4
@@ -133,7 +133,7 @@ jobs:
 
     steps:
       - name: 📥 Kodu çek
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # Vite 8, Node 20.19+ / 22.12+ ister
       - name: 🧰 Node.js 22 kur
