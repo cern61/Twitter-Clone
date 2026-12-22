@@ -1,4 +1,4 @@
-# YAPAY ZEKA DESTEKLİ YAZILIM GELİŞTİRME
+# TWITTER CLONE
 
 **Ders:** Yapay Zeka Destekli Yazılım Geliştirme
 
@@ -8,9 +8,9 @@
 
 | Üye | Sorumluluk Alanı |
 |-----|------------------|
-| İpek Hellaçoğlu | Backend Entegrasyon|
+| İpek Hellaçoğlu | Backend |
 | Ahmet Yasin Geldi | Database |
-| Ceren Naz Dervişoğlu | Backend Api|
+| Ceren Naz Dervişoğlu | Backend| 
 | Yusuf Ali Başer | Test |
 | Yunus Emre Bulut | Frontend |
 
@@ -48,6 +48,7 @@ Yapay zeka bu projede **geliştirme aracı** olarak kullanılmıştır.
 | GitHub Copilot (Copilot SDK, VS Code) | Kod geliştirme, hata ayıklama ve dokümantasyon | ASP.NET Core backend'in oluşturulması, derleme hatalarının giderilmesi ve çalıştırma/API yönergelerinin hazırlanması |
 | Claude ve Claude Code | Tasarım, test üretimi, hata ayıklama ve dokümantasyon | Veritabanı şeması, ayrı örnek veri betikleri, PostgreSQL entegrasyon testleri |
 | Codex | Veritabanı doğrulaması ve performans analizi | Temiz kurulum ile yükseltme karşılaştırması, kısıt testleri ve profil sorgusunun iyileştirilmesi |
+| Claude — Backend | Copilot ile kurulan altyapının geliştirilmesi, hata düzeltme ve mimari dokümantasyon | Mesaj ve bildirim uçları, akış ve emoji düzeltmeleri, ayrılmış kullanıcı adları, ADR-0002 ve diyagramlar |
 | Claude (claude.ai) ve Claude Code (Opus 5.5) — Frontend | Kod inceleme, planlama, refactor, hata ayıklama ve doğrulama | Mesajlar ve bildirimler, modüllere bölme, CSP ve XSS koruması, CI'daki `%VITE_` kontrolü, üretim CSS'indeki `backdrop-filter` hatası |
 
 [Yapay zekâ kullanım kaydı](docs/yapay-zeka.md) ekip kararlarını, değiştirilen önerileri ve doğrulama örneklerini içerir.
