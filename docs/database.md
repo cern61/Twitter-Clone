@@ -14,12 +14,45 @@ Sorumlu: Ahmet Yasin Geldi · Supabase (PostgreSQL) · Şema: [`database/schema.
 
 ## Kurulum sırası
 
-- **Yeni (boş) veritabanı:** `schema.sql` → `seed.sql` → `seed_mesaj_bildirim.sql`
-- **Mevcut ortak veritabanı:** `changes/` içindeki henüz uygulanmamış dosyalar → `seed_mesaj_bildirim.sql`
+PostgreSQL 15 veya üzeri gerekir. Takip bildirimlerinde boş `tweet_id` değerlerini eşit sayan `UNIQUE NULLS NOT DISTINCT` kullanılır. Supabase'de `anon` ve `authenticated` rolleri hazırdır. Yerel test aracı bu rolleri kendi geçici sunucusunda oluşturur.
+
+| Başlangıç durumu | Yapılacak işlem |
+|---|---|
+| Yeni boş proje | Yalnızca [schema.sql](../database/schema.sql) çalıştırılır. `001` bu dosyaya dahil. |
+| Ayrı ve boş demo ortamı | Şema kurulduktan sonra sırasıyla [seed.sql](../database/seed.sql) ve [seed_mesaj_bildirim.sql](../database/seed_mesaj_bildirim.sql) bir kez çalıştırılabilir. |
+| Mesaj ve bildirim tabloları bulunmayan ilk sürüm | Veriyi yedekleyip [001](../database/changes/001_mesajlar_bildirimler.sql) uygulanır. Mevcut kullanıcılar ve gönderiler korunur. |
+| Güncel ortak veritabanı | Kurulum veya örnek veri betiği tekrar çalıştırılmaz. Tablolardan yalnızca biri varsa önce şema farkı incelenir. |
+
+Örnek hesapların parolası herkese açıktır. Demo verilerini yalnızca izole geliştirme ortamında kullanın. Ortak verileri silmeyin. `seed.sql`, BCrypt için `pgcrypto` eklentisini `extensions` şemasında kurar. Önceden başka bir şemada kuruluysa önce eklentinin konumunu kontrol edin. Mesaj betiği örnek kullanıcıları ve boş mesaj/bildirim tablolarını bekler. Eksik eşleşmede işlemi geri alır.
 
 | Değişiklik | Ne ekler | Ortak veritabanında |
 |------------|----------|---------------------|
-| `001_mesajlar_bildirimler.sql` | `messages`, `notifications` tabloları | uygulandı |
+| `001_mesajlar_bildirimler.sql` | `messages`, `notifications` tabloları | 13 Kasım 2026 tarihli `7f1b462` kaydına göre uygulandı |
+
+## Otomatik kontroller
+
+Python 3.10+, tam Git geçmişi ve PostgreSQL 15+ araçları (`initdb`, `pg_ctl`, `createdb`, `psql`, `pg_dump`) PATH üzerinde olmalı. PostgreSQL kurulumunda `citext`, `pgcrypto` ve performans deneyi için `pg_trgm` bulunmalı. Linux'ta normal kullanıcıyla çalıştırın. Sığ klonda önce `git fetch --unshallow` gerekir.
+
+```bash
+python database/tests/run.py
+```
+
+[Test aracı](../database/tests/run.py) yalnızca localhost üzerinde geçici bir PostgreSQL sunucusu açar. Projenin bağlantı dizesini okumaz. Her çalıştırmada iki veritabanı kurar ve sonunda sunucuyu kapatıp geçici dosyaları kaldırır.
+
+1. Güncel şema ile `4ddedf1` sürümünün örnek veri yüklendikten sonra `001` ile yükseltilmiş halini `pg_dump --schema-only` üzerinden karşılaştırır. Fark varsa çıktıda gösterir.
+2. İki kurulumda da örnek verilerin tekrar yüklenemediğini doğrular. [Bütünlük kontrolleri](../database/tests/integrity.sql) gönderi ve sohbet sayılarını, bildirimlerin kaynak olaylarla eşleşmesini, RLS durumunu ve REST rollerinin izinlerini denetler.
+3. [Kısıt testleri](../database/tests/constraints.sql) 20 hatalı yazmanın beklenen kısıtla reddedildiğini doğrular. Ayrıca soft delete sonrasında yanıtın korunduğunu, fiziksel silmede ilişkili yanıtın kaldırıldığını sınar.
+4. [Sorgu planlarını](database-performance.md) ölçer. Bu kontroller Docker gerektirmez. HTTP üzerinden PostgreSQL testleri ayrıca Testcontainers ile çalışır.
+
+## Tasarım kararları
+
+| Karar | Gerekçe ve maliyet |
+|---|---|
+| SQL dosyalarıyla şema yönetimi | Kısmi indeksler, RLS ve tetikleyiciler aynı kaynakta görülür. Mevcut kurulumlar için ayrı değişiklik betiği gerekir. İki yolu karşılaştıran test bu dosyaların ayrışmasını yakalar. |
+| Kullanıcı adı ve e-posta için `citext` | Harf farkıyla ikinci hesap açılmasını benzersiz indeks engeller. Eşitlik sorgularında istemcinin doğru PostgreSQL tipini kullanması gerekir. |
+| Soft delete | Yanıt zinciri korunur, silinen içeriğin NULL olması zorunludur. Liste sorguları silinen satırları dışarıda tutmalıdır. |
+| Hesaplanan sayaçlar | Her yazmada ayrı sayaç güncellemek gerekmez. Okuma maliyeti veriyle büyüyebilir. Bu yüzden sorgu planları ayrıca ölçülür. |
+| Tekil bildirim olayı | Takipte tweet kimliği boş kalır. Standart UNIQUE birden fazla boş değere izin verdiğinden bu kısıtta NULL değerleri eşit sayılır. |
 
 ## Tablolar
 
@@ -35,12 +68,12 @@ Sorumlu: Ahmet Yasin Geldi · Supabase (PostgreSQL) · Şema: [`database/schema.
 Bağlantı için Supabase'in **Session pooler** adresi kullanılır (port 5432). Direct connection IPv6 gerektirir, transaction pooler ise Npgsql ile sorun çıkarır.
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:Default" "Host=<host>;Port=5432;Database=postgres;Username=postgres.<proje-ref>;Password=<şifre>;SSL Mode=Require;Trust Server Certificate=true;Maximum Pool Size=3"
+dotnet user-secrets --project Backend/Backend.csproj set "ConnectionStrings:Default" "Host=<host>;Port=5432;Database=postgres;Username=postgres.<proje-ref>;Password=<şifre>;SSL Mode=Require;Trust Server Certificate=true;Maximum Pool Size=3"
 ```
 
 - Host ve şifre Ahmet Yasin'den birebir mesajla istenir. Bu bilgiler **repoya, PR'a, issue'ya ve yapay zekaya yapıştırılmaz.**
 - `Maximum Pool Size=3` ayarı kaldırılmamalı. Ücretsiz planda toplam bağlantı sayısı sınırlıdır ve herkes aynı veritabanını kullanıyor.
-- Supabase API anahtarları (anon, service_role) **kullanılmaz.** Frontend veritabanına hiç bağlanmaz.
+- PostgreSQL bağlantısı için Supabase API anahtarı gerekmez. Avatar yükleme için backend ayrıca [Storage ayarlarını](backend.md) kullanır. Frontend veritabanına doğrudan bağlanmaz.
 
 ## Backend (EF Core) kuralları
 
@@ -62,7 +95,7 @@ modelBuilder.Entity<Follow>().HasKey(f => new { f.FollowerId, f.FollowingId });
 - **citext uyarısı:** `HasColumnType("citext")` unutulursa parametre `text` olarak gider ve arama harfe duyarlı olur. Sonuç: `Ahmet@Example.com` ile kayıt olan kişi `ahmet@example.com` ile giriş yapamaz. Benzersizlik kuralı yine çalıştığı için bu hata kolay fark edilmez.
 - **Soft delete:** Tweet silmek için `DeletedAt = DateTime.UtcNow` ve `Content = null` birlikte atanır. Biri eksik kalırsa veritabanı kaydı reddeder. Silinmiş tweete yanıt veya beğeni API'de engellenmelidir. Silinmiş tweete yazılmış eski yanıtlar listede kalır, arayüz bunlar için "yanıtlanan tweet silindi" gösterir.
 - **Sayaçlar saklanmaz.** Beğeni, yanıt, takipçi ve takip sayıları `Count()` ile hesaplanır. Yanıt sayısına silinmiş yanıtlar dahil edilmez. Okunmamış mesaj ve bildirim sayıları da `read_at == null` ile sayılır.
-- **Bildirimler:** Veritabanında trigger yoktur, bildirimi backend oluşturur. Beğeni, yanıt ve takip kaydıyla aynı transaction içinde, `NotificationWriter` ile parametreli SQL (`insert ... on conflict do nothing`) olarak eklenir; kişi kendi tweetini beğenirse veya yanıtlarsa bildirim eklenmez. Aynı hareket tekrar edilirse (beğen-geri al-beğen) `notifications_unique_event` kısıtı ikinci kaydı reddeder; `on conflict do nothing` sayesinde bu durum hata üretmez ve kullanıcıya 409 dönmez. Beğeni veya takip geri alınınca bildirim silinmez.
+- **Bildirimler:** Bildirimleri backend oluşturur. Veritabanındaki `trg_users_updated_at` tetikleyicisi yalnızca kullanıcı güncelleme zamanını tutar. Beğeni, yanıt ve takip kaydıyla aynı transaction içinde, `NotificationWriter` ile parametreli SQL (`insert ... on conflict do nothing`) olarak eklenir; kişi kendi tweetini beğenirse veya yanıtlarsa bildirim eklenmez. Aynı hareket tekrar edilirse (beğen-geri al-beğen) `notifications_unique_event` kısıtı ikinci kaydı reddeder; `on conflict do nothing` sayesinde bu durum hata üretmez ve kullanıcıya 409 dönmez. Beğeni veya takip geri alınınca bildirim silinmez.
 - **Mesajlar:** Sohbet sorgusu `(SenderId == a && RecipientId == b) || (SenderId == b && RecipientId == a)` şeklinde yazılır, mesajlar da tweetler gibi `(created_at, id)` cursor'ı ile sayfalanır. Sohbet açılınca karşı tarafın gönderdiği okunmamış mesajların `ReadAt` alanı doldurulur.
 - **Zaman:** Tüm tarihler `timestamptz` tipindedir. C# tarafında `DateTime.UtcNow` kullanılır.
 - **Hatalar:** Veritabanı ihlallerini API kodlarına çevirin:
@@ -75,22 +108,23 @@ modelBuilder.Entity<Follow>().HasKey(f => new { f.FollowerId, f.FollowingId });
 
 ## Akış ve sayfalama
 
-Akışlar **cursor** ile 20'şerli sayfalanır (`?page=` kullanılmaz). İstemci son gördüğü tweetin `createdAt` ve `id` değerlerini gönderir:
+Akışlar 20'şerli sayfalanır. İstemci sunucudan aldığı `nextCursor` değerini sonraki istekte `?cursor=` ile gönderir. Sunucu tarihi ve kimliği çözer, devam sayfası olup olmadığını anlamak için bir fazla satır okur.
 
 ```sql
-where deleted_at is null and (created_at, id) < (@cursorCreatedAt, @cursorId)
+where deleted_at is null and parent_id is null
+  and (created_at, id) < (@cursorCreatedAt, @cursorId)
 order by created_at desc, id desc
-limit 20
+limit 21
 ```
 
 - **Takip akışı:** Benim tweetlerim ve takip ettiklerimin tweetleri (fan-out on read).
-- **Yanıtlar:** Akışlarda ve profilde de görünür.
+- **Yanıtlar** genel akışta, takip akışında ve profilin Gönderiler sekmesinde gösterilmez. Profil API'si eski istemciler için varsayılan olarak yanıtları da döndürür. Sekme `includeReplies=false` gönderir.
 - **Sıralama:** `id` ikincil sıralama olarak zorunludur. Aynı anda atılmış iki tweet olursa sıra karışmasın diye.
 
 ## Test notları
 
-- EF Core InMemory şu kuralları **çalıştırmaz:** `CHECK`, `citext`, trigger, foreign key. Kuralların hepsi API'de de doğrulanmalı ve testler API davranışını sınamalıdır.
-- Harf duyarsız giriş, veritabanı kısıtları ve sayfalama gerçek Supabase üzerinde elle test edilir. Seed verisinde bunun için hazır durumlar var:
+- SQLite testleri PostgreSQL'e özgü `citext`, RLS ve `NULLS NOT DISTINCT` davranışını kapsamaz. Bunlar için yukarıdaki PostgreSQL kontrollerini kullanın.
+- Ayrı bir demo ortamında elle doğrulama için örnek veride şu durumlar bulunur.
   - Boş profil: `yeni_uye`
   - Silinmiş tweete yanıtlar
   - `<script>` içeren tweet (XSS testi)
