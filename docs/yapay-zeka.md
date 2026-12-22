@@ -142,7 +142,7 @@ Ahmet Yasin'in talebiyle Codex iki kurulum yolunu geçici PostgreSQL üzerinde k
 
 1. **PR #7 (6 Kasım – 7 Aralık) — claude.ai sohbeti:** Kod GitHub'daki kendi branch'ime yüklendi, claude.ai'deki Claude'a bu branch incelettirilip "ne yapmalıyım, ne eksik" gibi sorular soruldu. Kodu cevaplara bakarak kendim yazdım ve commit'ledim. Bu yüzden PR #7'deki 11 commit'te `Co-Authored-By` satırı yoktur.
 2. **PR #19 ve #25 (13–16 Aralık) — Claude Code (Opus 5.5):** İsteği Claude Code'a yazdım, yaptığı değişiklikleri inceledim, onayladıktan sonra commit'leri attırdım. Bu iki PR'daki 18 commit'in 17'sinde `Co-Authored-By: Claude Opus 5.5` satırı vardır (`e2da934` hariç).
-3. **22 Aralık (`yunus/rubrik-duzeltmeleri`) — iki araç birlikte:** claude.ai'deki Claude (Opus 5.5) repo ve hocanın puanlama tablosu üzerinden ne yapılacağını planladı ve Claude Code'a verilecek prompt'ları yazdı. Claude Code (Opus 5.5) değişiklikleri yaptı. Claude Code'un çıktısını commit'ten önce claude.ai'deki Claude ile birlikte kontrol ettim.
+3. **22 Aralık (`yunus/rubrik-duzeltmeleri`) — iki araç birlikte:** claude.ai'deki Claude (Opus 5.5) repo ve hocanın puanlama tablosu üzerinden ne yapılacağını planladı ve Claude Code'a verilecek prompt'ları yazdı. Claude Code (Opus 5.5) değişiklikleri yaptı. Claude Code'un çıktısını commit'ten önce claude.ai'deki Claude ile birlikte kontrol ettim. YZ'nin çıkardığı eksik listesinin önceliklendirmesini hocanın puanlama tablosuna göre kendim yaptım (3. madde).
 4. **Doğrulama:** Claude Code'un değişikliklerini commit'ten önce inceledim. 22 Aralık'ta ayrıca `npm run lint`, `npm test` ve `npm run build`'i kendim çalıştırdım, `dist/index.html`'deki CSP'yi `Select-String` ile kontrol ettim, `git diff --stat` ile değişikliklerin boyutuna baktım ve her işi ayrı commit olarak attım. Üretim paketini tarayıcıda kendim denedim (9. madde).
 5. **Başkasının dosyası:** `.github/workflows/ci.yml` Yusuf'un ilk yazdığı ortak dosya olduğu için değişiklik küçük tutuldu ve Yusuf'a haber verildi. `docs/test-plan.md` Yusuf'un dosyası olduğu için ona dokunulmadı; değişiklik önerisi metin olarak iletildi.
 
@@ -152,7 +152,7 @@ Ahmet Yasin'in talebiyle Codex iki kurulum yolunu geçici PostgreSQL üzerinde k
 |---|------|--------------|-------|-------------|
 | 1 | İlk CSP ve örnek verideki avatarlar | `img-src`'de yalnızca `'self'` ve `https://*.supabase.co` | **YZ yanıldı:** `i.pravatar.cc` avatarları engellendi, Yusuf manuel testte buldu ve düzeltti | `73b4735` (PR #25), `808fee6` (PR #27) |
 | 2 | README ekran görüntüleri | Henüz var olmayan görsellere bağlantı | **YZ yanıldı:** bölüm kaldırıldı; 22 Aralık'ta önce görseller kondu, sonra bağlantı eklendi | `602c91e`, `640bd94` (PR #19) |
-| 3 | Puanlama tablosuna göre eksik listesi | Beş teknik eksik | **Eksik kaldı:** en çok puan getiren YZ kullanım raporu listede yoktu, puanlama tablosu okunarak bulundu | Bu bölüm |
+| 3 | Puanlama tablosuna göre eksik listesi | Tek satırlık maddeler, hepsi aynı ağırlıkta | **Önceliklendirme değiştirildi:** YZ raporu tek satırlık küçük bir iş olarak geçiyordu; puanlama tablosuna göre 10 puanlık bir kriter olduğu görüldü | Bu bölüm |
 | 4 | CSP'deki joker karakter | `VITE_SUPABASE_URL` + Vite eklentisi | Kabul; build'i durdurmak ve `*.supabase.co`'ya geri dönmek **reddedildi** | `5f99e97` |
 | 5 | Bekletilmeyen Promise'ler | Projedeki `void` kuralı | Kabul; `await` + toast **reddedildi** | `2ca18d9` |
 | 6 | CI'da doldurulmamış `%VITE_...%` | Örnek değerler ve `%VITE_` kontrol adımı | Kabul, Yusuf'a haber verildi; kaynağı PR #25'teki CSP commit'i | `33ad551` |
@@ -179,10 +179,9 @@ Ahmet Yasin'in talebiyle Codex iki kurulum yolunu geçici PostgreSQL üzerinde k
 
 ### 3. Puanlama tablosuna göre eksik listesi
 
-- **YZ'nin önerisi:** 22 Aralık'taki planlamada (claude.ai) hocanın puanlama tablosuna göre bir eksik listesi çıktı: CSP joker karakteri, Promise bulguları, CI değişkeni, T23 testi, README görüntüleri.
-- **Ne oldu:** Listede en çok puan getiren eksiklerden biri yoktu: yapay zekâ kullanımının ve karşılaşılan sorunların raporlanması.
-- **Müdahale:** Bunu puanlama tablosunu kendim okuyarak fark ettim. Bu bölüm bu yüzden eklendi.
-- **Ders:** YZ'nin çıkardığı listeyi uygulamadan önce kaynağıyla (burada puanlama tablosu) karşılaştırmak gerekiyor.
+- **YZ'nin önerisi:** 22 Aralık'taki planlamada (claude.ai) hocanın puanlama tablosuna göre bir eksik listesi çıktı. Listede CSP joker karakteri, Promise bulguları, CI değişkeni, T23 testi ve README görüntülerinin yanında "Yapay zekâ kullanım örneklerini `docs/yapay-zeka.md` dosyasına ekle" maddesi de vardı.
+- **Ne oldu:** Liste YZ raporunu diğer maddeler gibi tek satırlık küçük bir iş olarak veriyordu.
+- **Müdahale:** Hocanın puanlama tablosunu okuyunca bunun 10 puanlık ayrı bir kriter olduğunu fark ettim. Bu kriter yalnızca örnek eklemeyi değil, kabul ve ret gerekçelerini, doğrulamayı ve "YZ nerede yanıldı?" sorusunun cevabını da istiyor. Listenin önceliklendirmesini buna göre kendim yaptım; bu bölüm bu kapsamla yazıldı.
 
 ### 4. CSP'deki joker karakter
 
@@ -251,9 +250,8 @@ Ahmet Yasin'in talebiyle Codex iki kurulum yolunu geçici PostgreSQL üzerinde k
 1. **CSP'yi yazarken örnek veriyi hesaba katmadı (1. madde):** PR #25'teki CSP, örnek verideki `i.pravatar.cc` avatarlarını engelledi. Yusuf manuel testte buldu (`73b4735` → `808fee6`).
 2. **CSP'ye eklediği yer tutucunun CI karşılığını eklemedi (6. madde):** Aynı commit `%VITE_API_BASE_URL%` yer tutucusunu getirdi, ama CI'da bu değişken yoktu. CI'ın ürettiği pakette CSP bozuk kaldı (`73b4735` → `33ad551`).
 3. **Var olmayan görsellere bağlantı verdi (2. madde):** README'ye repoda olmayan altı görselin bağlantısı eklendi, bölüm aynı gün kaldırıldı (`602c91e` → `640bd94`).
-4. **Eksik listesinde en önemli maddeyi atladı (3. madde):** Puanlama tablosuna göre çıkarılan listede YZ kullanım raporu yoktu.
-5. **Eskimiş bir nota dayanarak gereksiz iş önerdi (7. madde):** T23'teki eski not yüzünden zaten var olan testlerin yeniden yazılması önerildi. Mevcut testlere bakılınca öneri reddedildi.
-6. **Önizlemeyi yanlış portta açtı (8. madde):** Varsayılan 4173 portunda backend'e giden istekler CORS hatası verecekti. Claude Code bunu kontrol listesini vermeden önce kendisi fark edip düzeltti.
+4. **Eskimiş bir nota dayanarak gereksiz iş önerdi (7. madde):** T23'teki eski not yüzünden zaten var olan testlerin yeniden yazılması önerildi. Mevcut testlere bakılınca öneri reddedildi.
+5. **Önizlemeyi yanlış portta açtı (8. madde):** Varsayılan 4173 portunda backend'e giden istekler CORS hatası verecekti. Claude Code bunu kontrol listesini vermeden önce kendisi fark edip düzeltti.
 
 ### Yapay zekâ en çok nerede işe yaradı?
 
@@ -264,7 +262,7 @@ Ahmet Yasin'in talebiyle Codex iki kurulum yolunu geçici PostgreSQL üzerinde k
 
 ### Bir dahaki sefere farklı ne yapardım?
 
-- YZ'nin çıkardığı eksik listesini doğrudan uygulamadan önce hocanın puanlama tablosuyla karşılaştırırdım; 22 Aralık'taki listede en çok puan getiren madde (YZ raporu) eksikti.
+- YZ'nin çıkardığı eksik listesini rubriğe göre önceliklendirirdim; liste 10 puanlık YZ raporunu diğer küçük işlerle aynı ağırlıkta veriyordu.
 - YZ'ye bir dokümana dayanarak iş verirken önce o dokümanın güncel olup olmadığını kontrol ettirirdim; T23'teki eski not gereksiz bir test önerisine yol açtı.
 - YZ kullanım kaydını dönem sonunda değil, her PR'dan hemen sonra tutardım.
 
