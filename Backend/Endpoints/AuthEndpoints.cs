@@ -41,6 +41,10 @@ public static partial class AuthEndpoints
         {
             errors["username"] = ["Kullanıcı adı 3-15 karakter olmalı; yalnızca harf, rakam ve _ içerebilir."];
         }
+        else if (UserEndpoints.IsReservedUsername(username))
+        {
+            errors["username"] = ["Bu kullanıcı adı kullanılamaz."];
+        }
         if (string.IsNullOrWhiteSpace(displayName) || displayName.EnumerateRunes().Count() > 50)
         {
             errors["displayName"] = ["Görünen ad 1-50 karakter olmalıdır."];

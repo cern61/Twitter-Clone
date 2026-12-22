@@ -59,7 +59,8 @@ Kimlik doğrulamalı istekler `Authorization: Bearer <token>` başlığı kullan
 - Tweet, profil, takip ve beğeni doğrulamaları API'de yapılır; veritabanı kısıtları da korunur.
 - Silinen tweetler içerik ve silinme durumu ile yer tutucu olarak dönebilir; akışlarda listelenmez. Silinmiş tweetlere yanıt/beğeni oluşturulamaz.
 - Kişi kendini takip edemez ve kendine mesaj gönderemez; ikisi de `400` döner.
-- Kullanıcı aramasında baştaki `@` yok sayılır. Arama `lower(...) LIKE ... ESCAPE` ile yapılır; `%` ve `_` joker karakter değil düz metin olarak aranır (kullanıcı adlarında `_` sık geçer). Not: `search` adlı bir kullanıcının profili `/api/users/search` adresiyle çakışır; kullanıcı adı `suggestions` için de aynısı geçerlidir.
+- Kullanıcı aramasında baştaki `@` yok sayılır. Arama `lower(...) LIKE ... ESCAPE` ile yapılır; `%` ve `_` joker karakter değil düz metin olarak aranır (kullanıcı adlarında `_` sık geçer).
+- `search` ve `suggestions` kullanıcı adı olarak alınamaz (büyük/küçük harf fark etmez); kayıt `400` döner. Bu adlar `/api/users/search` ve `/api/users/suggestions` yollarıyla çakışır ve profil sayfası açılamazdı. Liste `UserEndpoints.ReservedUsernames` içindedir; `/api/users` altına yeni bir sabit `GET` yolu eklenirse oraya da yazılmalıdır.
 - Mesaj içeriği, tweet ve profil alanları gibi `EnumerateRunes()` ile sayılır; emoji tek karakterdir.
 - `GET /api/messages/{username}` sohbeti açan kişiye karşı tarafın gönderdiği okunmamış mesajları okundu yapar. Okunma zamanı SQL tarafında üretilir, bu sayede `read_at >= created_at` kısıtı bozulmaz.
 - Bildirimler yalnızca sahibine görünür. Başkasının bildirimini okundu yapma girişimi, bildirimin varlığını sızdırmamak için `403` değil `404` döner.

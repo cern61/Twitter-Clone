@@ -9,6 +9,15 @@ namespace Backend.Endpoints;
 
 public static class UserEndpoints
 {
+    // /api/users altındaki sabit yollar /{username} ile aynı yerde durur ve yönlendirmede önceliklidir.
+    // Bu adlarla kayıt olan birinin profili açılamazdı; bu yüzden kayıtta kabul edilmezler.
+    // Aşağıya yeni bir sabit GET yolu eklenirse adı buraya da yazılmalıdır.
+    // ("me" listede yok: kullanıcı adı en az 3 karakterdir.)
+    private static readonly HashSet<string> ReservedUsernames =
+        new(StringComparer.OrdinalIgnoreCase) { "search", "suggestions" };
+
+    public static bool IsReservedUsername(string username) => ReservedUsernames.Contains(username);
+
     public static IEndpointRouteBuilder MapUserEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/users").WithTags("Users");
@@ -405,7 +414,7 @@ public static class UserEndpoints
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static void ValidateOptionalUrl(
-        string? value, string field, int maxLength, IDictionary<string, string[]> errors)
+        string? value, string field, int maxLength, Dictionary<string, string[]> errors)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
