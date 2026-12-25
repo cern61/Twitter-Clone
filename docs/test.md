@@ -121,6 +121,44 @@ Servisler gerçek backend'e gitmez; `fetch` taklit edilir (mock), `sessionStorag
 
 ## Final kalite raporu
 
+### 25 Aralık 2026 · Hocanın taramasındaki bulgular
+
+Hoca `2359832` sürümünü taradığında Quality Gate, yeni koddaki 21 bulgu yüzünden **Failed** oldu (genelde 35 bulgu, Reliability B). Aşağıdaki 22 ve 23 Aralık ölçümlerimiz ise aynı kodda 0 bulgu gösteriyordu.
+
+**Farkın nedeni:** Kullandığımız SonarQube 26.12'nin yeni kurulumunda varsayılan kalite profili "Sonar way core"; C# için 121 kural çalıştırıyor. "Sonar way comprehensive" profilinde C# için 324 kural var. 26.9 sürümünün varsayılan "Sonar way" profili de tam kural setini (326 kural) içeriyor. Aynı kodu 26.9 varsayılan profili ve 26.12 "comprehensive" ile taradığımızda iki sonucun birleşimi hocanın gördüğü 35 bulguyu verdi. Bu nedenle aşağıdaki eski raporlardaki "0 bulgu" yalnızca "core" profili için geçerlidir.
+
+| Ölçüt | Önce (`2359832`) | Düzeltmelerden sonra |
+|---|---|---|
+| Quality Gate | Failed | **Passed** |
+| Bulgu (genel / yeni kod) | 35 / 21 | **0 / 0** |
+| Reliability / Security / Maintainability bulgusu | 1 / 0 / 35 | **0 / 0 / 0** |
+| Genel kapsam | %86,5 | **%89,6** |
+| Satır / dal kapsamı | %88,8 / %81,4 | **%93,5 / %81,7** |
+| Tekrarlanan satır oranı | %0,0 | %0,0 |
+
+"Sonra" değerleri iki sunucuda da aynıdır. "Önce" sütunundaki bulgu sayıları iki sunucunun birleşimi, kapsam değerleri 26.12 "comprehensive" ölçümüdür. Reliability bulgusu Maintainability'de de sayılır. Hocanın taramasında genel kapsam %78,9'du; o taramada Python kapsam raporu yüklenmemiş görünüyor, farkın tamamını açıklayamadık.
+
+| Bulgu | Kural | Düzeltme |
+|---|---|---|
+| Karmaşık fonksiyonlar: `renderApp`, `concurrency.py` `check`, `OnModelCreating`, `Program.cs` | `S3776` | Küçük fonksiyonlara bölündü. İstek sınırı `AuthRateLimiting.cs`, hata yönetimi `ApiExceptionHandler.cs` dosyasına taşındı. EF modelinin PostgreSQL ve SQLite çıktısı öncekiyle birebir aynı. |
+| Tekrar eden metinler: `run.py` dosya adları, `AppDbContext` SQL varsayılanları | `S1192` | Sabitlere ve `ProviderSql` kaydına alındı. |
+| İç içe koşul ifadeleri: `ProfilePage.js` | `S3358` | Profil butonları `renderProfileActions` fonksiyonuna ayrıldı. |
+| `Program.cs`'te yorum satırı kod sanıldı | `S125` | Yanlış alarm; `;` ile biten açıklama cümlesi yeniden yazıldı. |
+| `public partial class Program` | `S1118` | `protected` kurucu eklendi. |
+| `Error()` çağrısı (Reliability) | `S7723` | `new Error()` kullanıldı. |
+| Biçimi bozuk API cevabında `Error` | `S7786` | `TypeError` kullanıldı; mesajlar aynı. |
+| `match`, `Set`, `?.` ve iç içe `with` | `S6594`, `S7776`, `S6582`, `S9154` | Önerilen yazım kullanıldı. |
+
+Tarama dışında üç konu daha düzeltildi:
+
+- `router.js`, `main.js`, `tweetDetailController.js` ve `TweetDetailPage.js` hiç test edilmiyordu, `homeController.js` %54'teydi. Dört test dosyası eklendi.
+- Test projesinin dolaylı bağımlılıkları `SQLitePCLRaw.lib.e_sqlite3` 2.1.6 ve `SSH.NET` 2023.0.0 bilinen açıklar içeriyordu; düzeltilmiş sürümlere sabitlendi. Üretim paketleri etkilenmiyordu.
+- `database/tests/run.py`, Türkçe Windows'ta psql'in yerelleştirilmiş hata mesajlarını okurken duruyordu; alt süreçler artık `LC_ALL=C` ile çalışıyor.
+
+**Doğrulama:** 471 frontend testi, ESLint, 11 Python birim testi ve `run.py` geçti. 174 backend testinin tamamı geçti; bu bilgisayarda Docker olmadığı için PostgreSQL testlerinin 22'si Testcontainers yerine geçici bir yerel PostgreSQL 18 sunucusunda çalıştırıldı. Testcontainers'ın yeni `SSH.NET` sürümüyle çalıştığı CI'da doğrulanmalıdır.
+
+### 22 Aralık 2026 ölçümü
+
 [19d1676](https://github.com/cern61/Twitter-Clone/commit/19d167611161a971e976a803869035c3dd0ea6c3) · 22 Aralık 2026 · [GitHub Actions #51146408994](https://github.com/cern61/Twitter-Clone/actions/runs/51146408994)
 
 Üç CI işi de geçti. SonarQube Community Build 26.12 üzerinde yerel taramanın Quality Gate sonucu **Passed**. Aşağıdaki değerler bu sürümün tamamına aittir.
@@ -168,6 +206,8 @@ docker run -d --name sonarqube -p 9000:9000 sonarqube:community
 # http://localhost:9000 → admin / admin ile gir, şifreyi değiştir,
 # My Account > Security bölümünden "Global Analysis Token" üret:
 export SONAR_TOKEN=buraya_token
+# Hocanın taramasıyla aynı kural seti için: Quality Profiles sayfasında C#, JavaScript, Python,
+# CSS ve HTML dillerinde "Sonar way comprehensive" profilini varsayılan yap (26.12'de varsayılan "core").
 dotnet tool install --global dotnet-sonarscanner
 
 (cd Frontend && npm ci && npm run test:coverage)
@@ -252,7 +292,7 @@ Genel kapsamayı düşüren tek bölüm arayüz kodu: `main.js` tek başına kap
 | #29 | `eslint` 9.39.5 → 10.17.0 | Tek başına `npm ci`, lint, 415/415 test ve build geçti. | Ertelendi (#17 ile birlikte ele alınmalı) |
 | #17 | `@eslint/js` 9.39.5 → 10.0.1 | Tek başına `npm ci` ERESOLVE ile kırılıyor (`eslint` 10 istiyor). #29 ile birlikte kurulunca yeni önerilen kural `no-useless-assignment`, `src/router.js:38` ve `:65`'te 2 lint hatası veriyor. | Ertelendi |
 
-ESLint 10 büyük sürüm güncellemesi; yeni kural yüzünden kod değişikliği gerektiriyor. Teslimden bir gün önce davranışı değiştirme riskine girmemek için #17 ve #29 açık bırakıldı. Teslimden sonra ikisi birlikte birleştirilip `router.js`'teki iki gereksiz ilk değer ataması kaldırılabilir.
+ESLint 10 büyük sürüm güncellemesi; yeni kural yüzünden kod değişikliği gerektiriyor. Teslimden bir gün önce davranışı değiştirme riskine girmemek için #17 ve #29 açık bırakıldı. `router.js`'teki iki gereksiz ilk değer ataması 25 Aralık'taki düzeltmelerle kalktı; #17 ve #29 birlikte yeniden denenebilir.
 
 ## Yapay zeka kullanımı
 
