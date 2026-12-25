@@ -63,7 +63,7 @@ export async function getTweetReplies(tweetId, cursor = null) {
   });
 
   if (!Array.isArray(data?.items)) {
-    throw new Error('API yanıt formatı beklenen yapıda değil.');
+    throw new TypeError('API yanıt formatı beklenen yapıda değil.');
   }
 
   return data;
@@ -112,7 +112,7 @@ export async function getTweet(tweetId) {
   }
 
   if (!data || typeof data !== 'object') {
-    throw new Error('API yanıt formatı beklenen yapıda değil.');
+    throw new TypeError('API yanıt formatı beklenen yapıda değil.');
   }
 
   return data;

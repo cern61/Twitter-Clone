@@ -19,7 +19,7 @@ export async function getConversations() {
   const data = await messageRequest();
 
   if (!Array.isArray(data)) {
-    throw new Error('Sohbet verisi beklenen formatta değil.');
+    throw new TypeError('Sohbet verisi beklenen formatta değil.');
   }
 
   return data;
@@ -32,7 +32,7 @@ export async function getUnreadMessageCount() {
 
 // 3. Kullanıcıyla olan mesaj geçmişini getir.
 export async function getConversation(username, cursor = null) {
-  if (!username || !username.trim()) {
+  if (!username?.trim()) {
     throw new Error('Kullanıcı adı belirtilmedi.');
   }
 
@@ -42,7 +42,7 @@ export async function getConversation(username, cursor = null) {
   );
 
   if (!Array.isArray(data?.items)) {
-    throw new Error('Mesaj verisi beklenen formatta değil.');
+    throw new TypeError('Mesaj verisi beklenen formatta değil.');
   }
 
   return data;
@@ -50,7 +50,7 @@ export async function getConversation(username, cursor = null) {
 
 // 4. Mesaj gönder.
 export async function sendMessage(username, content) {
-  if (!username || !username.trim()) {
+  if (!username?.trim()) {
     throw new Error('Alıcı kullanıcı adı belirtilmedi.');
   }
 
