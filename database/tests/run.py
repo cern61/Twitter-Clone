@@ -14,6 +14,9 @@ import concurrency
 DB = Path(__file__).resolve().parents[1]
 TESTS = DB / "tests"
 BASE = "4ddedf1c4f350442e43d8934b409b9e6e8f4fafe"
+SEED = "seed.sql"
+SEED_MESSAGES = "seed_mesaj_bildirim.sql"
+VERIFY_VERSION = "verify_version.sql"
 
 
 def run(*args, **kwargs):
@@ -65,7 +68,7 @@ def check(env):
               stdout=subprocess.PIPE).stdout
     sql("upgrade", input=old)
     # Real pre-001 data must survive the upgrade.
-    sql("upgrade", "-f", DB / "seed.sql")
+    sql("upgrade", "-f", DB / SEED)
     for script in changes:
         if script.name == "002_reserved_usernames.sql":
             sql("upgrade", "-c", "update users set username='SEARCH' where username='yeni_uye'")
@@ -76,20 +79,20 @@ def check(env):
         sql("upgrade", "-f", script)
         print(f"Applied to temporary upgrade database: {script.name}", flush=True)
     for database in ("fresh", "upgrade"):
-        sql(database, "-f", DB / "verify_version.sql")
-    sql("fresh", "-f", DB / "seed.sql")
+        sql(database, "-f", DB / VERIFY_VERSION)
+    sql("fresh", "-f", DB / SEED)
     diff = "".join(difflib.unified_diff(dump("fresh"), dump("upgrade"), "fresh", "upgrade"))
     if diff:
         raise RuntimeError(diff)
     print(f"OK: schema.sql matches upgrade through {changes[-1].stem}", flush=True)
     # A missing name in the message joins must roll back the earlier notification inserts.
     sql("fresh", "-c", "update users set username='renamed' where username='mehmet_demir'")
-    expect_rejection("fresh", "seed_mesaj_bildirim.sql", "47 örnek mesaj bekleniyordu")
+    expect_rejection("fresh", SEED_MESSAGES, "47 örnek mesaj bekleniyordu")
     sql("fresh", "-c", "update users set username='mehmet_demir' where username='renamed'")
     for db in ("fresh", "upgrade"):
-        sql(db, "-f", DB / "seed_mesaj_bildirim.sql")
-        expect_rejection(db, "seed.sql", "Veritabanı boş değil")
-        expect_rejection(db, "seed_mesaj_bildirim.sql", "messages veya notifications boş değil")
+        sql(db, "-f", DB / SEED_MESSAGES)
+        expect_rejection(db, SEED, "Veritabanı boş değil")
+        expect_rejection(db, SEED_MESSAGES, "messages veya notifications boş değil")
         sql(db, "-f", TESTS / "integrity.sql", "-f", TESTS / "constraints.sql")
         print(f"OK: {db} integrity + constraints", flush=True)
     check_index_drift(sql)
@@ -99,7 +102,7 @@ def check(env):
 
 def check_index_drift(sql):
     # Inject each fixture into a separate rolled-back transaction in the private cluster.
-    verify = (DB / "verify_version.sql").read_text(encoding="utf-8")
+    verify = (DB / VERIFY_VERSION).read_text(encoding="utf-8")
     for name, replacement in (
         ("ix_notifications_actor", None),
         ("ix_notifications_recipient_created", "messages (recipient_id, created_at desc, id desc)"),
@@ -122,7 +125,7 @@ def check_index_drift(sql):
                 raise
         else:
             raise RuntimeError(f"Accepted incorrect index: {name}")
-    sql("fresh", "-f", DB / "verify_version.sql")
+    sql("fresh", "-f", DB / VERIFY_VERSION)
 
 
 def main():
@@ -138,7 +141,8 @@ def main():
             port = sock.getsockname()[1]
         env.update(PGUSER="postgres", PGHOST="127.0.0.1", PGPORT=str(port),
                    PGPASSWORD=password.read_text(), PGCLIENTENCODING="UTF8",
-                   PGOPTIONS="-c search_path=public,extensions")
+                   PGOPTIONS="-c search_path=public,extensions",
+                   LC_ALL="C")  # Localized psql messages may not be valid UTF-8.
         run("initdb", "-D", data, "-U", "postgres", "--no-locale", "--no-sync", "-E", "UTF8",
             "--auth=scram-sha-256", f"--pwfile={password}", env=env,
             stdout=subprocess.DEVNULL)
