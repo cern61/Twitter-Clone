@@ -136,6 +136,15 @@ Ahmet Yasin önce genel şemayı çıkardı. 23 Ekim 2026 tarihli Claude Code pr
 
 Ahmet Yasin'in talebiyle Codex iki kurulum yolunu geçici PostgreSQL üzerinde karşılaştırdı. Örnek parola üretiminin ihtiyaç duyduğu `pgcrypto` eklentisini demo betiğine ekledi. İlk karşılaştırmada Windows satır sonları tetikleyici metninde fark üretti. [Test aracı](../database/tests/run.py) satır sonlarını normalleştirdikten sonra şema çıktıları eşleşti. [Arama deneyi](database-performance.md) için oluşturulan indeksler ölçüm sonunda geri alındı. Bu kontroller ortak Supabase verilerini değiştirmedi.
 
+### 25 Aralık 2026 · "0 bulgu" raporunun yanlış çıkması
+
+- **Ne oldu:** Ahmet Yasin'in Codex ile hazırladığı 23 Aralık tarihli final kalite raporunda SonarQube 0 bulgu gösteriyordu. Hoca aynı sürümü taradığında 35 bulgu çıktı ve Quality Gate kaldı. Codex bu bulguları tespit edememişti.
+- **Müdahale:** Ahmet Yasin, hocanın ekran görüntülerini Claude Code'a verip taramanın baştan yapılmasını istedi.
+- **Neden:** SonarQube 26.12'nin varsayılan "Sonar way core" profili daha az kural çalıştırıyor. Raporda hangi kural profilinin kullanıldığı belirtilmemişti.
+- **Doğrulama:** Claude Code kodu SonarQube 26.9'un varsayılan profili ve 26.12'nin "comprehensive" profiliyle taradı; iki sonucun birleşimi hocanın 35 bulgusunu verdi. Düzeltmelerden sonra ikisinde de 0 bulgu kaldı.
+- **Yanlış alarm:** `Program.cs`'teki "yorum satırına alınmış kod" bulgusu gerçek bir sorun değildi; `;` ile biten bir açıklama cümlesi kod sanılmıştı. Araç çıktısı da koda bakılarak değerlendirildi.
+- **Ders:** "0 bulgu" tek başına kanıt değildir; sürüm ve kural profiliyle birlikte yazılmalıdır.
+
 ## Frontend (Yunus Emre Bulut) — Claude (claude.ai) ve Claude Code
 
 ### Çalışma şekli
