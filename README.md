@@ -306,8 +306,8 @@ Backend/
 ├── Data/        # EF Core DbContext ve PostgreSQL eşlemeleri
 ├── Endpoints/   # Authentication, kullanıcı, tweet, akış, mesaj ve bildirim uçları
 ├── Models/      # User, Tweet, Like, Follow, Message ve Notification varlıkları
-├── Services/    # JWT, ortak API yardımcıları, cursor sayfalama, bildirim oluşturma ve Supabase Storage
-├── Program.cs   # DI, JWT, CORS, istek sınırı, hata yönetimi ve endpoint kaydı
+├── Services/    # JWT, ortak API yardımcıları, cursor sayfalama, bildirim oluşturma, istek sınırı, hata yönetimi ve Supabase Storage
+├── Program.cs   # DI, JWT, CORS, ara katman sırası ve endpoint kaydı
 └── appsettings.json
 ```
 <img src="images/api.png" alt="Backend Api" width="600" height="400">
@@ -324,7 +324,7 @@ flowchart TB
         PIPE["Program.cs<br/>hata yönetimi → CORS → istek sınırı → JWT → yetki"]
         PIPE --> EP["Endpoints/<br/>Auth · User · Tweet · Feed · Message · Notification"]
         EP <-->|"istek / yanıt DTO'ları"| DTO["Contracts/"]
-        EP -->|"ortak işler"| SVC["Services/<br/>ApiHelpers · TweetPaging · NotificationWriter<br/>JwtTokenService · SupabaseStorageService"]
+        EP -->|"ortak işler"| SVC["Services/<br/>ApiHelpers · TweetPaging · NotificationWriter<br/>JwtTokenService · SupabaseStorageService<br/>AuthRateLimiting · ApiExceptionHandler"]
         EP -->|"sorgu ve kayıt"| DB["Data/AppDbContext<br/>Models/ varlıkları"]
         SVC --> DB
     end
