@@ -14,6 +14,44 @@ export function renderProfileShell(content, activePage = '') {
   `;
 }
 
+// Kendi profilinde düzenleme ve çıkış, başkasının profilinde mesaj ve takip butonları.
+function renderProfileActions(profile, username) {
+  if (profile.isOwnProfile) {
+    return `
+          <button type="button" id="edit-profile-button" class="btn btn-outline">
+            Profili Düzenle
+          </button>
+
+          <button type="button" id="logout-button" class="btn btn-danger-outline">
+            ${icon('logout')}
+            Çıkış Yap
+          </button>
+    `;
+  }
+
+  return `
+          <button
+            type="button"
+            id="message-user-button"
+            class="icon-button icon-button-outline"
+            aria-label="Mesaj yaz"
+            title="Mesaj yaz"
+            data-username="${escapeHTML(username)}"
+          >
+            ${icon('mail')}
+          </button>
+
+          <button
+            type="button"
+            id="follow-user-button"
+            class="btn ${profile.isFollowing ? 'btn-outline' : 'btn-light'}"
+            data-following="${Boolean(profile.isFollowing)}"
+          >
+            ${profile.isFollowing ? 'Takibi Bırak' : 'Takip Et'}
+          </button>
+  `;
+}
+
 export function renderProfilePage(profile = {}) {
   const displayName = profile.displayName || 'Kullanıcı';
   const username = (profile.username || 'kullanici').replace(/^@/, '');
@@ -72,40 +110,7 @@ export function renderProfilePage(profile = {}) {
         </div>
 
         <div class="profile-actions">
-          ${
-            profile.isOwnProfile
-              ? `
-                <button type="button" id="edit-profile-button" class="btn btn-outline">
-                  Profili Düzenle
-                </button>
-
-                <button type="button" id="logout-button" class="btn btn-danger-outline">
-                  ${icon('logout')}
-                  Çıkış Yap
-                </button>
-              `
-              : `
-                <button
-                  type="button"
-                  id="message-user-button"
-                  class="icon-button icon-button-outline"
-                  aria-label="Mesaj yaz"
-                  title="Mesaj yaz"
-                  data-username="${escapeHTML(username)}"
-                >
-                  ${icon('mail')}
-                </button>
-
-                <button
-                  type="button"
-                  id="follow-user-button"
-                  class="btn ${profile.isFollowing ? 'btn-outline' : 'btn-light'}"
-                  data-following="${Boolean(profile.isFollowing)}"
-                >
-                  ${profile.isFollowing ? 'Takibi Bırak' : 'Takip Et'}
-                </button>
-              `
-          }
+          ${renderProfileActions(profile, username)}
         </div>
 
         <h2>${escapeHTML(displayName)}</h2>

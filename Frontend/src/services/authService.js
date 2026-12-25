@@ -10,7 +10,7 @@ async function sendAuthRequest(endpoint, payload) {
   });
 
   if (!data?.accessToken) {
-    throw Error('API yanıtında accessToken bulunamadı.');
+    throw new Error('API yanıtında accessToken bulunamadı.');
   }
 
   saveSession(data.accessToken, data.user);
