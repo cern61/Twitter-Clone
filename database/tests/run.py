@@ -141,7 +141,8 @@ def main():
             port = sock.getsockname()[1]
         env.update(PGUSER="postgres", PGHOST="127.0.0.1", PGPORT=str(port),
                    PGPASSWORD=password.read_text(), PGCLIENTENCODING="UTF8",
-                   PGOPTIONS="-c search_path=public,extensions")
+                   PGOPTIONS="-c search_path=public,extensions",
+                   LC_ALL="C")  # Localized psql messages may not be valid UTF-8.
         run("initdb", "-D", data, "-U", "postgres", "--no-locale", "--no-sync", "-E", "UTF8",
             "--auth=scram-sha-256", f"--pwfile={password}", env=env,
             stdout=subprocess.DEVNULL)
