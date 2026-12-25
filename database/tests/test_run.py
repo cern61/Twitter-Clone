@@ -93,14 +93,14 @@ class DatabaseRunnerTests(unittest.TestCase):
                 raise subprocess.CalledProcessError(1, command, stderr=b"users_username_not_reserved")
             return subprocess.CompletedProcess(command, 0, stdout=str(args[-1]).encode())
 
-        with patch.object(run, "run", side_effect=changed_dump):
-            with self.assertRaisesRegex(RuntimeError, r"(?s)-fresh.*\+upgrade"):
-                run.check({})
+        with (patch.object(run, "run", side_effect=changed_dump),
+              self.assertRaisesRegex(RuntimeError, r"(?s)-fresh.*\+upgrade")):
+            run.check({})
 
     def test_missing_rejection_fails_check(self):
-        with patch.object(run, "run", return_value=subprocess.CompletedProcess("stub", 0, stdout=b"")):
-            with self.assertRaisesRegex(RuntimeError, "Unexpected import accepted"):
-                run.check({})
+        with (patch.object(run, "run", return_value=subprocess.CompletedProcess("stub", 0, stdout=b"")),
+              self.assertRaisesRegex(RuntimeError, "Unexpected import accepted")):
+            run.check({})
 
     def test_wrong_rejection_reason_is_not_a_pass(self):
         def wrong_error(command, *args, **kwargs):
@@ -108,6 +108,6 @@ class DatabaseRunnerTests(unittest.TestCase):
                 raise subprocess.CalledProcessError(1, command, stderr=b"permission denied")
             return subprocess.CompletedProcess(command, 0, stdout=b"")
 
-        with patch.object(run, "run", side_effect=wrong_error):
-            with self.assertRaisesRegex(RuntimeError, "permission denied"):
-                run.check({})
+        with (patch.object(run, "run", side_effect=wrong_error),
+              self.assertRaisesRegex(RuntimeError, "permission denied")):
+            run.check({})
