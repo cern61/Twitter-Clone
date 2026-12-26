@@ -137,13 +137,13 @@ sequenceDiagram
     E-->>K: 201 TweetResponse
 ```
 
-Kişi kendi tweetini yanıtlarsa `NotificationWriter` kayıt eklemeden döner. Transaction içinde hata olursa yanıt da bildirim de yazılmaz; hata `Program.cs` içindeki ortak hata yönetiminde HTTP koduna çevrilir.
+Kişi kendi tweetini yanıtlarsa `NotificationWriter` kayıt eklemeden döner. Transaction içinde hata olursa yanıt da bildirim de yazılmaz; hata `Services/ApiExceptionHandler.cs` içindeki ortak hata yönetiminde HTTP koduna çevrilir.
 
 ## Mimari kararlar
 
 Alternatifler ve kabul edilen bedeller [ADR-0002](adr/0002-backend-mimarisi.md) içindedir. Bileşen diyagramı README'nin [Backend Mimarisi](../README.md#backend-mimarisi) bölümündedir.
 
 - **Minimal API:** Uç noktalar her modül için ayrı bir statik sınıfta (`AuthEndpoints`, `UserEndpoints`, `TweetEndpoints`, `FeedEndpoints`, `MessageEndpoints`, `NotificationEndpoints`) `MapGroup` ile tanımlanır ve `Program.cs`'te extension metotlarıyla kaydedilir. Proje küçük olduğu için controller sınıfları ve her isteğin geçtiği ayrı bir servis/repository katmanı kullanılmadı.
-- **DbContext doğrudan enjekte edilir:** EF Core'un `DbContext`'i zaten bir unit of work ve repository görevi gördüğü için üzerine ayrı bir repository katmanı eklenmedi. Birden fazla uçta tekrar eden kod `Services/` altında toplandı: `ApiHelpers` (profil ve tweet projeksiyonu, cursor kodlama), `TweetPaging` (sayfalama) ve `NotificationWriter` (bildirim yazımı). Token üretimi (`JwtTokenService`) ve avatar yükleme (`SupabaseStorageService`) de buradadır.
+- **DbContext doğrudan enjekte edilir:** EF Core'un `DbContext`'i zaten bir unit of work ve repository görevi gördüğü için üzerine ayrı bir repository katmanı eklenmedi. Birden fazla uçta tekrar eden kod `Services/` altında toplandı: `ApiHelpers` (profil ve tweet projeksiyonu, cursor kodlama), `TweetPaging` (sayfalama) ve `NotificationWriter` (bildirim yazımı). Token üretimi (`JwtTokenService`) ve avatar yükleme (`SupabaseStorageService`) de buradadır. Giriş/kayıt istek sınırı (`AuthRateLimiting`) ve ortak hata yönetimi (`ApiExceptionHandler`) `Program.cs`'i sade tutmak için burada tanımlanır.
 - **DTO'lar** `Contracts/ApiModels.cs` içinde `record` tipindedir; varlıklar (`Models/`) yanıt olarak doğrudan dönmez, bu sayede parola hash'i gibi alanlar dışarı çıkmaz.
-- **`AppDbContext` içindeki `isPostgreSql` dalları:** Üretimde PostgreSQL (`citext`, `gen_random_uuid()`, `now()`) kullanılır. Bellek içi SQLite entegrasyon testleri bu özellikleri desteklemediği için eşlemede sağlayıcıya göre küçük farklar vardır. Gerçek PostgreSQL davranışı ayrıca Testcontainers testleriyle doğrulanır.
+- **`AppDbContext` içindeki `ProviderSql`:** Üretimde PostgreSQL (`citext`, `gen_random_uuid()`, `now()`) kullanılır. Bellek içi SQLite entegrasyon testleri bu özellikleri desteklemediği için eşlemede sağlayıcıya göre küçük farklar vardır. Gerçek PostgreSQL davranışı ayrıca Testcontainers testleriyle doğrulanır.
