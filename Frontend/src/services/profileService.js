@@ -5,14 +5,14 @@ import { isLoggedIn, updateSessionUser } from './session.js';
 // yerine arama/öneri listesi döner. Bu adlarla kayıt olunamadığı için "bulunamadı" sayılırlar.
 // Liste, Backend/Endpoints/UserEndpoints.cs'teki ReservedUsernames ile aynı olmalıdır
 // (orada da büyük/küçük harf duyarsızdır).
-const RESERVED_USERNAMES = ['search', 'suggestions'];
+const RESERVED_USERNAMES = new Set(['search', 'suggestions']);
 
 export async function getUserProfile(username) {
-  if (!username || !username.trim()) {
+  if (!username?.trim()) {
     throw new Error('Kullanıcı adı belirtilmedi.');
   }
 
-  if (RESERVED_USERNAMES.includes(username.trim().toLowerCase())) {
+  if (RESERVED_USERNAMES.has(username.trim().toLowerCase())) {
     // İstek göndermeden, backend'in olmayan kullanıcıdaki 404 cevabıyla aynı sonuç.
     const error = new Error('Bu kullanıcı bulunamadı.');
     error.status = 404;
@@ -25,7 +25,7 @@ export async function getUserProfile(username) {
   );
 
   if (!data?.username) {
-    throw new Error('Profil verisi beklenen formatta değil.');
+    throw new TypeError('Profil verisi beklenen formatta değil.');
   }
 
   return data;
@@ -43,7 +43,7 @@ export async function getUserTweets(username, cursor = null) {
   );
 
   if (!Array.isArray(data?.items)) {
-    throw new Error('Gönderi verisi beklenen formatta değil.');
+    throw new TypeError('Gönderi verisi beklenen formatta değil.');
   }
 
   return data;
@@ -137,7 +137,7 @@ export async function getUserFollowers(username) {
   });
 
   if (!Array.isArray(data)) {
-    throw new Error('Takipçi verisi beklenen formatta değil.');
+    throw new TypeError('Takipçi verisi beklenen formatta değil.');
   }
 
   return data;
@@ -150,7 +150,7 @@ export async function getUserFollowing(username) {
   });
 
   if (!Array.isArray(data)) {
-    throw new Error('Takip edilen verisi beklenen formatta değil.');
+    throw new TypeError('Takip edilen verisi beklenen formatta değil.');
   }
 
   return data;
@@ -190,7 +190,7 @@ export async function getUserSuggestions() {
   });
 
   if (!Array.isArray(data)) {
-    throw new Error('Öneri verisi beklenen formatta değil.');
+    throw new TypeError('Öneri verisi beklenen formatta değil.');
   }
 
   return data;
@@ -210,7 +210,7 @@ export async function searchUsers(query) {
   });
 
   if (!Array.isArray(data)) {
-    throw new Error('Arama sonucu beklenen formatta değil.');
+    throw new TypeError('Arama sonucu beklenen formatta değil.');
   }
 
   return data;

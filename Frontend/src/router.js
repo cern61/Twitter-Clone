@@ -24,53 +24,50 @@ export function requireAuth() {
   return false;
 }
 
+// Adresteki "#profile/..." veya "#tweet/..." parametresini çözer.
+// Bozuk kodlanmış adres (ör. %E0) uygulamayı çökertmesin; boş sayılır.
+function decodeHashParam(value = '') {
+  try {
+    return decodeURIComponent(value).trim();
+  } catch {
+    return '';
+  }
+}
+
+// "#profile" veya "#profile/" kendi profilini açar.
+function openProfile(param) {
+  const username = decodeHashParam(param) || getCurrentUser()?.username;
+
+  if (!isLoggedIn() || !username) {
+    window.location.hash = '#login';
+    return;
+  }
+
+  // Bu fonksiyon hatalarını kendi içinde yakalar; dönen Promise bilerek beklenmiyor.
+  void loadProfile(username);
+}
+
+function openTweet(param) {
+  if (!requireAuth()) return;
+
+  void loadTweetDetail(decodeHashParam(param));
+}
+
 export function renderApp() {
   if (!app) return;
 
   const hash = window.location.hash;
-
-  const profileMatch = hash.match(/^#profile(?:\/(.*))?$/);
+  const profileMatch = /^#profile(?:\/(.*))?$/.exec(hash);
 
   if (profileMatch) {
-    const currentUser = getCurrentUser();
-
-    // Bozuk kodlanmış adres (ör. %E0) uygulamayı çökertmesin.
-    let requestedUsername = '';
-
-    try {
-      requestedUsername = decodeURIComponent(profileMatch[1] || '').trim();
-    } catch {
-      requestedUsername = '';
-    }
-
-    // "#profile" veya "#profile/" kendi profilini açar.
-    const username = requestedUsername || currentUser?.username;
-
-    if (!isLoggedIn() || !username) {
-      window.location.hash = '#login';
-      return;
-    }
-
-    // Bu fonksiyonlar hatalarını kendi içinde yakalar; dönen Promise bilerek beklenmiyor.
-    void loadProfile(username);
+    openProfile(profileMatch[1]);
     return;
   }
 
-  const tweetMatch = hash.match(/^#tweet\/(.*)$/);
+  const tweetMatch = /^#tweet\/(.*)$/.exec(hash);
 
   if (tweetMatch) {
-    if (!requireAuth()) return;
-
-    // Bozuk kodlanmış adres uygulamayı çökertmesin.
-    let tweetId = '';
-
-    try {
-      tweetId = decodeURIComponent(tweetMatch[1] || '').trim();
-    } catch {
-      tweetId = '';
-    }
-
-    void loadTweetDetail(tweetId);
+    openTweet(tweetMatch[1]);
     return;
   }
 

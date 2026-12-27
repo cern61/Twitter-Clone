@@ -21,7 +21,7 @@ export async function getNotifications(cursor = null) {
   });
 
   if (!Array.isArray(data?.items)) {
-    throw new Error('Bildirim verisi beklenen formatta değil.');
+    throw new TypeError('Bildirim verisi beklenen formatta değil.');
   }
 
   return data;

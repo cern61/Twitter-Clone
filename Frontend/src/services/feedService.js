@@ -8,7 +8,7 @@ export async function getPublicFeed(cursor = null) {
   });
 
   if (!Array.isArray(data?.items)) {
-    throw new Error('Backend yanıt formatı beklenen yapıda değil.');
+    throw new TypeError('Backend yanıt formatı beklenen yapıda değil.');
   }
 
   return data;
@@ -26,7 +26,7 @@ export async function getHomeFeed(cursor = null) {
   });
 
   if (!Array.isArray(data?.items)) {
-    throw new Error('Akış verisi beklenen formatta değil.');
+    throw new TypeError('Akış verisi beklenen formatta değil.');
   }
 
   return data;
