@@ -248,7 +248,7 @@ Bildirimler: yanıt ve takip bildirimleri; yanıtlarda gönderinin metni de gör
 ### 🧪 Kalite
 
 - **ESLint** ile kod kalitesi kontrol edilir.
-- **Vitest** ile 32 dosyada 429 test çalışır. Testler gerçek backend'e gitmez, `fetch` taklit edilir.
+- **Vitest** ile 36 dosyada 471 test çalışır. Testler gerçek backend'e gitmez, `fetch` taklit edilir.
 - Lint, testler ve üretim derlemesi **GitHub Actions** CI hattında otomatik çalışır.
 
 ```powershell

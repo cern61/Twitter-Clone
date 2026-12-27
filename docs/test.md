@@ -34,12 +34,12 @@ Ayarlar `UseSetting` ile verilir; `Program.cs` `Jwt:Secret` değerini uygulama k
 
 ## Test dosyaları
 
-23 Aralık 2026'da `main` (`52ab20f`) üzerinde sayıldı:
+25 Aralık 2026'da yönlendirici, gönderi detayı ve ana sayfa testleri eklendikten sonra sayıldı:
 
 | Proje | Dosya | Test | Sonuç |
 |-------|-------|------|-------|
 | Backend (`Backend.Tests`, xUnit) | 18 test dosyası, 3 altyapı dosyası | 174 (22'si PostgreSQL/Testcontainers) | 174/174 geçti |
-| Frontend (`Frontend/tests`, Vitest) | 32 test dosyası, 1 yardımcı dosya | 429 | 429/429 geçti |
+| Frontend (`Frontend/tests`, Vitest) | 36 test dosyası, 1 yardımcı dosya | 471 | 471/471 geçti |
 
 ### Backend (`Backend.Tests/`)
 
@@ -90,6 +90,8 @@ Servisler gerçek backend'e gitmez; `fetch` taklit edilir (mock), `sessionStorag
 | `components/confirmDialog.test.js` | Onay penceresi: onay/Vazgeç/Esc/arka plana tıklama, tehlikeli işlemde odağın Vazgeç'te başlaması |
 | `components/navBadgePolling.test.js` | Menü rozetlerinin 30 saniyede bir yenilenmesi; girişsiz, giriş/kayıt sayfasında ve mesajlar sayfasında istek atmama |
 | `controllers/homeFeed.test.js` | Ana sayfa akışı: yükleniyor ve boş durum metinleri (Takip ettiklerin / Keşfet), yanıt ve silinmişlerin gizlenmesi, "Daha Fazla" ile cursor'lı sayfalama, tekrar eden gönderinin eklenmemesi, hatalar, eski isteklerin yeni sonucun üzerine yazmaması |
+| `controllers/homeComposer.test.js` | Ana sayfada gönderi yazma alanı (sayaç, 280 sınırı, emoji sayımı, paylaşınca akışın yenilenmesi, hatada metnin korunması) ve önerilen kullanıcılar (düz metin gösterim, güvenli avatar, takip edilince kalkma, boş durum ve hatalar) |
+| `controllers/tweetDetail.test.js` | Gönderi detay sayfası: gönderi ve yanıtların çizilmesi, olmayan/silinmiş/boş gönderi, gönderi veya yanıt yüklenemeyince mesaj, sayfadan çıkıldıysa geç gelen cevabın yok sayılması |
 | `controllers/tweetInteractions.test.js` | Tweet üzerindeki işlemler: detaya gitme, beğeni/geri alma ve sayı, silme (onay, profil sayısı, boş durum), Paylaş (dokunmatikte paylaşım menüsü, masaüstünde pano ve "Bağlantı kopyalandı"), yanıt kutusu (yükleme, sayaç, emoji sayımı, gönderme, hatalar) |
 | `pages/messagesPage.test.js` | Mesajlar sayfası: sohbet listesi ve okunmamış sayısı, sohbet açma, boş sohbet, mesaj gönderme, boş mesajı engelleme, kullanıcı arayıp sohbet başlatma, 5 saniyede bir yenileme |
 | `pages/notificationsPage.test.js` | Bildirimler sayfası: göreli zaman (şimdi, dk, sa, g), bildirim türüne göre hedef sayfa, okunmuş/okunmamış görünüm, silinmiş gönderi, XSS ve `javascript:` avatar, sayfalama, "Tümünü okundu işaretle", rozetin 99+ gösterimi |
@@ -99,6 +101,8 @@ Servisler gerçek backend'e gitmez; `fetch` taklit edilir (mock), `sessionStorag
 | `pages/profileLogout.test.js` | Çıkış butonunun yalnızca kendi profilinde görünmesi |
 | `utils/paginatedList.test.js` | Ortak sayfalı liste yardımcısı: yükleniyor/boş durum, cursor ile sonraki sayfa, süzme ve boş sayfaları atlama, hataların yeri, eski isteklerin ve sayfadan çıkışın sonucu bozmaması, `reset` |
 | `utils/poller.test.js` | Otomatik yenileme zamanlayıcısı: aralık, iş bitmeden yenisini başlatmama, gizli sekmede durma, sayfadan çıkınca kapanma, hatada durmama |
+| `router.test.js` | Adres → sayfa eşleşmesi: girişsiz kullanıcının girişe yönlendirilmesi, kendi profili / başkasının profili, kodlanmış ve bozuk kodlanmış (`%E0`) adresler, gönderi detayı, bilinmeyen adres |
+| `main.test.js` | Uygulamanın açılışta bir kez, adres değişince yeniden çizilmesi |
 | `xss.test.js` | Uygulama genelinde XSS: tweet, profil, düzenleme formu, sol menü, bildirim, mesajlar ve hata mesajlarında HTML'in düz metin çizilmesi; güvenli URL kontrolünün `javascript:`, `data:`, `vbscript:` ve göreli adresleri reddetmesi; `escapeHTML` |
 | `styleBuild.test.js` | Üretim CSS'inde küçültmeden sonra `backdrop-filter` satırlarının korunması |
 | `viteConfig.test.js` | CSP'ye eklenen Supabase adresi: tanımsızsa eklenmez, yalnızca kök adres kullanılır, CSP'yi bozacak değerler reddedilir |
